@@ -1,0 +1,48 @@
+business:
+  name: Sri Lakshmi Traders
+  upi_ids: [srilakshmitraders@okaxis, 9845012345@ybl]
+  names: [Sri Lakshmi Traders, SRI LAKSHMI TRADERS, Lakshmi Traders]
+
+models:
+  ocr: lightonai/LightOnOCR-3-4B
+  decide: fastino/GLiNER2.5-Decide
+  extract: fastino/gliner2-large-v1
+
+agent:
+  model: claude-sonnet-5-5
+  max_tokens: 4000
+  max_rounds: 8
+  effort: medium          # low | medium | high — thinking depth vs. cost per reply
+  fallbacks: default      # server-side refusal fallback (beta); set to null to turn off
+
+thresholds:
+  max_image_edge_px: 2048
+  min_ocr_chars: 30
+  min_type_score: 0.55
+  max_payment_age_days: 45
+  name_match_min: 0.80
+
+question: What does this screenshot show?
+screenshot_types:
+  payment_success: a UPI or bank payment receipt that says the payment was successful or completed
+  payment_failed: a payment receipt that says the payment failed, is pending, processing or was declined
+  not_payment: a chat, bill, photo, invoice or anything that is not a payment receipt
+
+fields:
+  amount: amount of money paid in rupees, such as ₹2,450 or Rs 2450.00
+  paid_to: name of the person or business who received the money
+  paid_by: name of the person who sent the money
+  payee_upi: UPI ID of the receiver, such as name@okaxis
+  payer_upi: UPI ID of the sender
+  utr: UPI transaction ID, UTR or reference number, usually 12 digits
+  paid_at: date and time of the payment
+
+status_words:
+  success: [successful, success, completed, paid successfully, payment successful, sent]
+  failed: [failed, declined, pending, processing, reversed, refunded, "under process"]
+
+apps:
+  Google Pay: [google pay, gpay, g pay]
+  PhonePe: [phonepe]
+  Paytm: [paytm]
+  BHIM: [bhim]

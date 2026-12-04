@@ -1,0 +1,170 @@
+"""Superlinked Inference Engine (SIE): three small open models, one call each.
+
+- LightOnOCR      screenshot -> text
+- GLiNER2.5-Decide text -> payment_success / payment_failed / not_payment (+ probabilities)
+- GLiNER2         text -> amount, utr, paid_by, paid_to, payer_upi, payee_upi, paid_at
+"""
+
+from __future__ import annotations
+
+import io
+import logging
+import os
+import re
+from typing import Any
+
+from PIL import Image
+
+log = logging.getLogger(__name__)
+
+# SIE Serverless answers "GLiNER2 found nothing" with an HTTP 500 carrying this text.
+EMPTY_RESULT_MARKER = "Inference completed without a valid conserved billing settlement"
+EMPTY_REPLY: dict[str, Any] = {"data": {}, "entities": []}
+
+DECIDE_MAX_WORDS = 120
+EXTRACT_MAX_WORDS = 180
+
+
+class ReadError(Exception):
+    """A screenshot could not be read. The pipeline turns this into a question, never a crash."""
+
+
+def to_plain(obj: Any) -> Any:
+    """Pydantic replies -> plain dicts/lists, recursively."""
+    if hasattr(obj, "model_dump"):
+        return to_plain(obj.model_dump())
+    if isinstance(obj, dict):
+        return {k: to_plain(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [to_plain(v) for v in obj]
+    return obj
+
+
+def prepare_image(image: bytes, max_edge: int = 2048) -> bytes:
+    """Resize so the longest edge is <= max_edge and re-encode as PNG."""
+    try:
+        img = Image.open(io.BytesIO(image))
+        img.load()
+    except Exception as exc:  # noqa: BLE001 - any decode failure is a bad image
+        raise ReadError(f"not an image I can open ({exc})") from exc
+    if img.mode not in ("RGB", "L"):
+        img = img.convert("RGB")
+    if max(img.size) > max_edge:
+        img.thumbnail((max_edge, max_edge))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def strip_markdown(text: str) -> str:
+    """OCR returns markdown/HTML. Keep the words, one line per line."""
+    text = re.sub(r"<br\s*/?>", "\n", text, flags=re.I)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", text)  # images
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)  # links
+    text = re.sub(r"^\s{0,3}#{1,6}\s*", "", text, flags=re.M)  # headings
+    text = re.sub(r"^\s*[-*+>]\s+", "", text, flags=re.M)  # bullets / quotes
+    text = re.sub(r"^\s*\|?[-:\s|]+\|?\s*$", "", text, flags=re.M)  # table rules
+    text = text.replace("|", " ")
+    text = re.sub(r"(\*\*|__|\*|`)", "", text)
+    lines = [re.sub(r"[ \t]+", " ", ln).strip() for ln in text.splitlines()]
+    return "\n".join(ln for ln in lines if ln)
+
+
+def _clip_words(text: str, n: int) -> str:
+    words = text.split()
+    return text if len(words) <= n else " ".join(words[:n])
+
+
+class SIEReader:
+    """Calls SIE. Counts calls so the CLI can report cost."""
+
+    def __init__(self, rules: dict, client: Any | None = None):
+        self.rules = rules
+        self.models = rules["models"]
+        self.calls = 0
+        if client is None:
+            from sie_sdk import SIEClient
+
+            client = SIEClient(
+                api_key=os.environ.get("SIE_API_KEY") or None,
+                base_url=os.environ.get("SIE_BASE_URL") or None,
+                timeout_s=300,
+            )
+        self.client = client
+
+    def _extract(self, model: str, item: dict, **kwargs: Any) -> dict:
+        from sie_sdk.client.errors import SIEError
+
+        self.calls += 1
+        try:
+            reply = self.client.extract(model, item, provision_timeout_s=300, **kwargs)
+        except SIEError as exc:
+            if EMPTY_RESULT_MARKER in str(exc):
+                return dict(EMPTY_REPLY)
+            raise ReadError(f"{model} failed: {exc}") from exc
+        except Exception as exc:  # network etc. - never crash the webhook
+            if EMPTY_RESULT_MARKER in str(exc):
+                return dict(EMPTY_REPLY)
+            raise ReadError(f"{model} failed: {exc}") from exc
+        reply = to_plain(reply)
+        if isinstance(reply, list):
+            reply = reply[0] if reply else dict(EMPTY_REPLY)
+        return reply or dict(EMPTY_REPLY)
+
+    def ocr(self, image: bytes, item_id: str) -> str:
+        from sie_sdk.types import Item
+
+        png = prepare_image(image, self.rules["thresholds"]["max_image_edge_px"])
+        reply = self._extract(self.models["ocr"], Item(id=f"ocr/{item_id}", images=[png]))
+        for ent in reply.get("entities") or []:
+            if ent.get("label") == "markdown" and ent.get("text"):
+                return strip_markdown(ent["text"])
+        texts = [e.get("text", "") for e in reply.get("entities") or [] if e.get("text")]
+        return strip_markdown("\n".join(texts))
+
+    def screenshot_type(self, text: str, item_id: str) -> tuple[str, dict[str, float]]:
+        from sie_sdk.types import Item
+
+        labels = dict(self.rules["screenshot_types"])
+        schema = {
+            "screenshot_type": {
+                "type": "choice",
+                "instructions": self.rules["question"],
+                "criteria": labels,
+            }
+        }
+        reply = self._extract(
+            self.models["decide"],
+            Item(id=f"type/{item_id}", text=_clip_words(text, DECIDE_MAX_WORDS)),
+            output_schema=schema,
+            options={"overflow_policy": "error"},
+        )
+        probs = ((reply.get("data") or {}).get("screenshot_type") or {}).get("probabilities") or {}
+        probs = {k: float(v) for k, v in probs.items() if k in labels}
+        if set(probs) != set(labels):
+            raise ReadError(f"classifier returned unexpected labels: {sorted(probs)}")
+        best = max(probs, key=probs.get)
+        return best, probs
+
+    def fields(self, text: str, item_id: str) -> dict[str, str]:
+        from sie_sdk.types import Item
+
+        schema = {
+            "type": "object",
+            "properties": {
+                k: {"type": "string", "description": v} for k, v in self.rules["fields"].items()
+            },
+        }
+        reply = self._extract(
+            self.models["extract"],
+            Item(id=f"fields/{item_id}", text=_clip_words(text, EXTRACT_MAX_WORDS)),
+            output_schema=schema,
+            options={"overflow_policy": "error"},
+        )
+        data = reply.get("data") or {}
+        return {k: str(v) for k, v in data.items() if k in self.rules["fields"] and v not in (None, "")}
+
+
+def sie_configured() -> bool:
+    return bool(os.environ.get("SIE_API_KEY") or os.environ.get("SIE_BASE_URL"))

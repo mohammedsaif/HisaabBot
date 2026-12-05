@@ -1,8 +1,15 @@
 # HisaabBot
 
+**Workflow:** A small Indian business owner (a kirana or wholesale shop) collects customer payments over UPI. Today they check each GPay, PhonePe or Paytm screenshot on WhatsApp by hand and write it into a paper khata. At month-end, nobody agrees on what is still *baaki* (due).
+**Input:** UPI payment screenshots forwarded on WhatsApp, plus the owner's questions typed in English or Hinglish.
+**Action:** Reads each screenshot with SIE and matches the payer to a customer in the ledger. Then it records the payment, holds it as a question for the owner, or rejects it, giving the reason. It also answers the owner's questions from the ledger.
+**Proof:** Every decision shows the values Python checked against the OCR text, the rule that fired and the resulting balance. A `--trace` flag prints every SIE call, and the tests replay real SIE output.
+
 **Forward the screenshot. The agent keeps the hisaab.**
 
 Built for the **Infer-a-Thon** (Geek Room × Superlinked), Track 1: *Agentic Businesses in India*.
+
+Superlinked has permission to republish this project as an example.
 
 ## The problem
 
@@ -239,6 +246,17 @@ hisaab/cli.py         hisaab make-data | seed | ingest | outstanding | ask | dem
 data/                 customers.csv, dues.csv (synthetic)
 tests/                offline test suite
 ```
+
+## What already exists
+
+| Product | What it does | What HisaabBot handles that it doesn't |
+|---|---|---|
+| **Khatabook / OkCredit** (India) | Digital khata apps. The owner types each entry, and the apps send payment reminders | Nobody retypes anything: the customer's own payment screenshot becomes the entry. Every screenshot is checked before anything is booked: pending or failed status, paid to another shop, an old re-forward, a duplicate UTR, an unknown payer |
+| **Vyapar / Tally** | GST billing and accounting software | They expect clean data entry. HisaabBot starts from what customers actually send on WhatsApp |
+| **Razorpay / Cashfree reconciliation** | Matches payments against a merchant's payment-gateway settlements | Those need payments to come through the gateway. Most small shops take personal UPI (a QR code or a phone number), and the only record the shop sees is the customer's screenshot |
+| **PhonePe / Paytm for Business** | Shows the money received on the merchant's own UPI | Shows that money arrived, but doesn't tie it to a customer, a bill or a running balance |
+
+The closest is **Khatabook**. HisaabBot's difference is that the customer's own screenshot becomes the entry, and each one is checked before it's booked.
 
 ## Roadmap
 

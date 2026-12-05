@@ -5,3 +5,4 @@ __pycache__/
 .pytest_cache/
 data/screenshots/
 demo_output.json
+video/

@@ -11,6 +11,8 @@ Built for the **Infer-a-Thon** (Geek Room × Superlinked), Track 1: *Agentic Bus
 
 Superlinked has permission to republish this project as an example.
 
+**Demo video (4½ min, a real run on Superlinked SIE):** https://youtu.be/9YxNwReqY38
+
 ## The problem
 
 Small businesses in India get paid over UPI. Customers send GPay / PhonePe / Paytm screenshots on

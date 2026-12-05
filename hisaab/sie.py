@@ -186,5 +186,60 @@ class SIEReader:
         return out
 
 
+    # ── voice notes, message type, guard ─────────────────────────────────────
+    def transcribe(self, audio: bytes, fmt: str, item_id: str) -> str:
+        """Voice note -> text with Whisper on SIE."""
+        reply = self._extract(self.models["speech"], {"id": f"asr/{item_id}", "audio": {"data": audio, "format": fmt}})
+        text = str((reply.get("data") or {}).get("text") or "").strip()
+        self._note(f"{len(text)} chars: {text}")
+        return text
+
+    def message_type(self, text: str, item_id: str) -> tuple[str, dict[str, float]]:
+        """Is this text / voice transcript a claim of payment? GLiNER2.5-Decide, same as screenshots."""
+        from sie_sdk.types import Item
+
+        labels = dict(self.rules["message_types"])
+        schema = {"message_type": {"type": "choice", "instructions": "What is the sender saying?",
+                                   "criteria": labels}}
+        reply = self._extract(self.models["decide"], Item(id=f"msg/{item_id}", text=_clip_words(text, DECIDE_MAX_WORDS)),
+                              output_schema=schema, options={"overflow_policy": "error"})
+        probs = ((reply.get("data") or {}).get("message_type") or {}).get("probabilities") or {}
+        probs = {k: float(v) for k, v in probs.items() if k in labels}
+        if set(probs) != set(labels):
+            raise ReadError(f"classifier returned unexpected labels: {sorted(probs)}")
+        best = max(probs, key=probs.get)
+        self._note(", ".join(f"{k} {v:.2f}" for k, v in sorted(probs.items(), key=lambda kv: -kv[1])))
+        return best, probs
+
+    def guard(self, text: str) -> tuple[bool, str]:
+        """Qwen3Guard on SIE checks an outgoing message. Returns (safe, verdict).
+        Fails closed: if the guard can't be reached, the message is not sent."""
+        model = self.models["guard"]
+        self.calls += 1
+        entry: dict[str, Any] = {"model": model, "item": "guard", "ms": 0, "result": ""}
+        self.trace.append(entry)
+        started = time.perf_counter()
+        try:
+            reply = to_plain(self.client.chat_completions(
+                model, [{"role": "user", "content": "Please confirm my payment."},
+                        {"role": "assistant", "content": text}],
+                max_completion_tokens=64, temperature=0, provision_timeout_s=300))
+            verdict = str(reply["choices"][0]["message"]["content"]).strip()
+        except Exception as exc:  # noqa: BLE001
+            entry["ms"] = round((time.perf_counter() - started) * 1000)
+            entry["result"] = f"error: {exc}"
+            return False, f"guard unavailable ({exc})"
+        entry["ms"] = round((time.perf_counter() - started) * 1000)
+        safe = parse_guard_verdict(verdict)
+        entry["result"] = verdict.replace("\n", " · ")
+        return safe, verdict
+
+
+def parse_guard_verdict(verdict: str) -> bool:
+    """'Safety: Safe\\nCategories: None' -> True. Unsafe and Controversial are both blocked."""
+    m = re.search(r"Safety:\s*(\w+)", verdict or "", re.I)
+    return bool(m) and m.group(1).lower() == "safe"
+
+
 def sie_configured() -> bool:
     return bool(os.environ.get("SIE_API_KEY") or os.environ.get("SIE_BASE_URL"))

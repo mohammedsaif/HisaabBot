@@ -22,6 +22,8 @@ HELP = (
     "• aaj / today (or kal / yesterday): money received\n"
     "• recent: payments in the last 7 days\n"
     "• a 12-digit UTR: find that payment\n"
+    "• ok #3 (or ok 3 4): approve payments that are ready\n"
+    "• no #3: reject one\n"
     "• #6 is Farhan Sheikh: record a held payment\n"
     "• add 5000 for Ramesh INV-1080: add a bill"
 )
@@ -34,6 +36,8 @@ pay paid payment payments account hisaab hisab abhi ab please pls bhai sir anna 
 who kaun kis kiska kiski sab sabka sabki everyone all customers customer list money total
 """.split())
 
+APPROVE_RE = re.compile(r"^(?:ok|okay|approve|approved|yes|haan|ha|theek|done|confirm)\b[\s:]*((?:#?\s*\d+[\s,&]*(?:and\s+)?)+)[.!]?$", re.I)
+REJECT_RE = re.compile(r"^(?:no|reject|nahi|cancel|wrong)\b[\s:]*((?:#?\s*\d+[\s,&]*(?:and\s+)?)+)[.!]?$", re.I)
 RESOLVE_RE = re.compile(r"^#?\s*(\d+)\s*(?:is|=|->|hai|ka|:|se|from)\s+(.+?)\s*(?:hai)?[.!]?$", re.I)
 ADD_DUE_RE = re.compile(
     r"^(?:add|bill|likho|jodo)\s+(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d{1,2})?)\s+(?:for|to|ko|ke liye)\s+"
@@ -51,9 +55,10 @@ class SimpleAgent:
 
     uses_model = False
 
-    def __init__(self, ledger: Ledger, rules: dict | None = None):
+    def __init__(self, ledger: Ledger, rules: dict | None = None, notify=None):
         self.ledger = ledger
         self.rules = rules or {}
+        self.notify = notify  # notify(view, status): tell the customer when the owner decides
 
     def ask(self, text: str, user: str = "owner") -> str:
         q = (text or "").strip()
@@ -67,10 +72,33 @@ class SimpleAgent:
         except (KeyError, ValueError) as exc:
             return (exc.args[0] if exc.args else str(exc)) + "\n\nSend 'help' to see what I can do."
 
+    def _decide(self, ids: list[int], approve: bool) -> str:
+        lines = []
+        for pid in ids:
+            try:
+                v = self.ledger.approve(pid) if approve else self.ledger.reject(pid)
+            except (KeyError, ValueError) as exc:
+                lines.append(f"⚠️ #{pid}: {exc.args[0] if exc.args else exc}")
+                continue
+            if approve:
+                lines.append(f"✅ #{pid} {v['amount']} recorded for {v['party']}. Balance due: {v['balance']}.")
+            else:
+                lines.append(f"🗑️ #{pid} {v['amount'] or ''} rejected. The customer will be asked for a screenshot.")
+            if self.notify:
+                self.notify(v, "booked" if approve else "rejected_by_owner")
+        return "\n".join(lines)
+
     def _answer(self, q: str, low: str) -> str:
+        for regex, approve in ((APPROVE_RE, True), (REJECT_RE, False)):
+            m = regex.match(q)
+            if m:
+                return self._decide([int(n) for n in re.findall(r"\d+", m.group(1))], approve)
+
         m = RESOLVE_RE.match(q)
         if m:
             r = self.ledger.resolve(int(m.group(1)), m.group(2).strip())
+            if self.notify:
+                self.notify(r, "booked")
             return f"✅ #{r['payment_id']} {r['amount']} recorded against {r['party']}. Balance due: {r['balance']}."
 
         m = ADD_DUE_RE.match(q)
@@ -86,12 +114,8 @@ class SimpleAgent:
         if utr:
             return self._payments(self.ledger.find_payment(utr=utr), f"Nothing found for UTR {utr}.")
 
-        if _has(low, "waiting", "pending", "question", "questions", "hold", "held", "confirm", "check"):
-            waiting = self.ledger.payments(days=None, status="question")
-            if not waiting:
-                return "Nothing is waiting for you. 👍"
-            return "Waiting for you:\n" + "\n".join(self._waiting_line(p) for p in sorted(
-                waiting, key=lambda p: p["payment_id"]))
+        if _has(low, "waiting", "pending", "question", "questions", "hold", "held", "confirm", "check", "approve"):
+            return self.waiting_text()
 
         if _has(low, "aaj", "today", "kal", "yesterday"):
             day = date.today() - timedelta(days=1) if _has(low, "kal", "yesterday") else date.today()
@@ -110,6 +134,24 @@ class SimpleAgent:
         if _has(low, "baaki", "baki", "outstanding", "due", "dues", "balance", "hisaab", "hisab", "total"):
             return self._outstanding()
         return HELP
+
+    def waiting_text(self) -> str:
+        ready = sorted(self.ledger.payments(days=None, status="pending"), key=lambda p: p["payment_id"])
+        held = sorted(self.ledger.payments(days=None, status="question"), key=lambda p: p["payment_id"])
+        if not ready and not held:
+            return "Nothing is waiting for you. 👍"
+        parts = []
+        if ready:
+            parts.append("Ready to approve (reply 'ok #id'):\n" + "\n".join(self._ready_line(p) for p in ready))
+        if held:
+            parts.append("Need your answer:\n" + "\n".join(self._waiting_line(p) for p in held))
+        return "\n\n".join(parts)
+
+    @staticmethod
+    def _ready_line(p: dict[str, Any]) -> str:
+        conf = f"{p['match_confidence']:.0%}" if p.get("match_confidence") is not None else "?"
+        note = "" if p.get("kind") in (None, "screenshot") else f" · {p['kind']}, no receipt: check your bank app"
+        return f"#{p['payment_id']} {p['amount']} from {p['party']} ({conf} match){note}"
 
     # ── formatting ──────────────────────────────────────────────────────────
     def _outstanding(self) -> str:
@@ -134,7 +176,7 @@ class SimpleAgent:
 
     @staticmethod
     def _waiting_line(p: dict[str, Any]) -> str:
-        who = p["payer_name"] or p["payer_upi"] or "unknown sender"
+        who = p.get("party") or p["payer_name"] or p["payer_upi"] or "unknown sender"
         why = " ".join(p["questions"])
         return f"#{p['payment_id']} {p['amount'] or '?'} from {who}: {why}\n   reply: #{p['payment_id']} is <customer name>"
 
@@ -151,12 +193,12 @@ class SimpleAgent:
         return "\n".join(out)
 
 
-def make_agent(ledger: Ledger, rules: dict):
+def make_agent(ledger: Ledger, rules: dict, notify=None):
     """Claude agent if an Anthropic key is set, otherwise the free keyword fallback."""
     import os
 
     if os.environ.get("ANTHROPIC_API_KEY", "").strip():
         from hisaab.agent import Agent
 
-        return Agent(ledger, rules)
-    return SimpleAgent(ledger, rules)
+        return Agent(ledger, rules, notify=notify)
+    return SimpleAgent(ledger, rules, notify=notify)

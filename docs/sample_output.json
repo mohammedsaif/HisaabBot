@@ -1,0 +1,1061 @@
+{
+  "business": "Sri Lakshmi Traders",
+  "reader": "SIEReader",
+  "model_calls": 63,
+  "messages_sent": 28,
+  "messages_blocked_by_guard": 0,
+  "events": [
+    {
+      "id": "01_gpay_ramesh",
+      "from": "919880011223",
+      "payment_id": 1,
+      "decision": "pending",
+      "input": {
+        "kind": "screenshot",
+        "language": "en",
+        "verified_receipt": true,
+        "classifier": {
+          "label": "payment_success",
+          "score": 0.926
+        },
+        "text": "Google Pay\n₹4,500\nCompleted\nTo: SRI LAKSHMI TRADERS\nsrilakshmitraders@okaxis\nFrom: Ramesh Kumar (HDFC Bank)\nramesh.k@okhdfcbank\nDate & Time: 04 Dec 2026, 10:42 AM\nUPI transaction ID: 418203957716\nSynthetic sample · HisaabBot demo"
+      },
+      "payment": {
+        "amount": "4500.00",
+        "currency": "INR",
+        "utr": "418203957716",
+        "paid_by": "Ramesh Kumar",
+        "payer_upi": "ramesh.k@okhdfcbank",
+        "paid_to": "SRI LAKSHMI TRADERS",
+        "payee_upi": "srilakshmitraders@okaxis",
+        "paid_at": "2026-12-04T10:42",
+        "app": "Google Pay"
+      },
+      "match": {
+        "party": "Ramesh Kumar",
+        "confidence": 1.0,
+        "evidence": "UPI ID ramesh.k@okhdfcbank on file + sent from the customer's own WhatsApp number + name 'Ramesh Kumar' ≈ 'Ramesh Kumar' (100% similar)"
+      },
+      "balance_due": "₹12,700.00",
+      "questions": [],
+      "checks": [
+        "payee_upi '@okaxis' expanded to the full UPI ID on the screenshot (srilakshmitraders@okaxis).",
+        "Amount ₹4,500.00 ≤ balance due ₹12,700.00",
+        "Matched Ramesh Kumar (100%): UPI ID ramesh.k@okhdfcbank on file + sent from the customer's own WhatsApp number + name 'Ramesh Kumar' ≈ 'Ramesh Kumar' (100% similar)"
+      ],
+      "owner_message": "🕒 Ready to approve #1: ₹4,500.00 from Ramesh Kumar on 04 Dec 2026 10:42 AM (UTR 418203957716) from Ramesh Kumar (100% match). Balance would become ₹8,200.00. Reply 'ok #1' to record it.",
+      "replies": [
+        {
+          "to": "919880011223",
+          "role": "customer",
+          "language": "en",
+          "text": "🙏 Thanks! We got your payment of ₹4,500.00 (UTR 418203957716). We'll confirm it shortly.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        },
+        {
+          "to": "919845012345",
+          "role": "owner",
+          "language": "en",
+          "text": "From +919880011223: 🕒 Ready to approve #1: ₹4,500.00 from Ramesh Kumar on 04 Dec 2026 10:42 AM (UTR 418203957716) from Ramesh Kumar (100% match). Balance would become ₹8,200.00. Reply 'ok #1' to record it.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        }
+      ]
+    },
+    {
+      "id": "02_phonepe_anitha",
+      "from": "919845566778",
+      "payment_id": 2,
+      "decision": "pending",
+      "input": {
+        "kind": "screenshot",
+        "language": "en",
+        "verified_receipt": true,
+        "classifier": {
+          "label": "payment_success",
+          "score": 0.935
+        },
+        "text": "PhonePe\nTransaction Successful\nPaid to\nSri Lakshmi Traders\n9845012345@ybl\n₹12,000\nDebited from: Anitha Rao\nUTR: 527719034482\n11:49 AM on 05 Dec 2026\nSynthetic sample · HisaabBot demo"
+      },
+      "payment": {
+        "amount": "12000.00",
+        "currency": "INR",
+        "utr": "527719034482",
+        "paid_by": "Anitha Rao",
+        "payer_upi": null,
+        "paid_to": "Sri Lakshmi Traders",
+        "payee_upi": "9845012345@ybl",
+        "paid_at": "2026-12-05T11:49",
+        "app": "PhonePe"
+      },
+      "match": {
+        "party": "Anitha Rao",
+        "confidence": 1.0,
+        "evidence": "sent from the customer's own WhatsApp number + name 'Anitha Rao' ≈ 'Anitha Rao' (100% similar)"
+      },
+      "balance_due": "₹12,000.00",
+      "questions": [],
+      "checks": [
+        "Amount ₹12,000.00 ≤ balance due ₹12,000.00",
+        "Matched Anitha Rao (100%): sent from the customer's own WhatsApp number + name 'Anitha Rao' ≈ 'Anitha Rao' (100% similar)"
+      ],
+      "owner_message": "🕒 Ready to approve #2: ₹12,000.00 from Anitha Rao on 05 Dec 2026 11:49 AM (UTR 527719034482) from Anitha Rao (100% match). Balance would become ₹0.00. Reply 'ok #2' to record it.",
+      "replies": [
+        {
+          "to": "919845566778",
+          "role": "customer",
+          "language": "en",
+          "text": "🙏 Thanks! We got your payment of ₹12,000.00 (UTR 527719034482). We'll confirm it shortly.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        },
+        {
+          "to": "919845012345",
+          "role": "owner",
+          "language": "en",
+          "text": "From +919845566778: 🕒 Ready to approve #2: ₹12,000.00 from Anitha Rao on 05 Dec 2026 11:49 AM (UTR 527719034482) from Anitha Rao (100% match). Balance would become ₹0.00. Reply 'ok #2' to record it.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        }
+      ]
+    },
+    {
+      "id": "03_paytm_kiran",
+      "from": "919731122334",
+      "payment_id": 3,
+      "decision": "pending",
+      "input": {
+        "kind": "screenshot",
+        "language": "en",
+        "verified_receipt": true,
+        "classifier": {
+          "label": "payment_success",
+          "score": 0.975
+        },
+        "text": "Paytm\nPayment Successful\n₹2,250\nTo: Sri Lakshmi Traders\nsrilakshmitraders@okaxis\nFrom: Kiran Hegde\nkiranhegde@paytm\nUPI Ref No: 633104928175\nDate & Time: 03/12/2026 06:05 PM\nSynthetic sample · HisaabBot demo"
+      },
+      "payment": {
+        "amount": "2250.00",
+        "currency": "INR",
+        "utr": "633104928175",
+        "paid_by": "Kiran Hegde",
+        "payer_upi": "kiranhegde@paytm",
+        "paid_to": "Sri Lakshmi Traders",
+        "payee_upi": "srilakshmitraders@okaxis",
+        "paid_at": "2026-12-03T18:05",
+        "app": "Paytm"
+      },
+      "match": {
+        "party": "Kiran Hegde",
+        "confidence": 1.0,
+        "evidence": "UPI ID kiranhegde@paytm on file + sent from the customer's own WhatsApp number + name 'Kiran Hegde' ≈ 'Kiran Hegde' (100% similar)"
+      },
+      "balance_due": "₹7,050.00",
+      "questions": [],
+      "checks": [
+        "Date read from the screenshot text ('Date & Time: 03/12/2026 06:05 PM').",
+        "Amount ₹2,250.00 ≤ balance due ₹7,050.00",
+        "Matched Kiran Hegde (100%): UPI ID kiranhegde@paytm on file + sent from the customer's own WhatsApp number + name 'Kiran Hegde' ≈ 'Kiran Hegde' (100% similar)"
+      ],
+      "owner_message": "🕒 Ready to approve #3: ₹2,250.00 from Kiran Hegde on 03 Dec 2026 06:05 PM (UTR 633104928175) from Kiran Hegde (100% match). Balance would become ₹4,800.00. Reply 'ok #3' to record it.",
+      "replies": [
+        {
+          "to": "919731122334",
+          "role": "customer",
+          "language": "en",
+          "text": "🙏 Thanks! We got your payment of ₹2,250.00 (UTR 633104928175). We'll confirm it shortly.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        },
+        {
+          "to": "919845012345",
+          "role": "owner",
+          "language": "en",
+          "text": "From +919731122334: 🕒 Ready to approve #3: ₹2,250.00 from Kiran Hegde on 03 Dec 2026 06:05 PM (UTR 633104928175) from Kiran Hegde (100% match). Balance would become ₹4,800.00. Reply 'ok #3' to record it.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        }
+      ]
+    },
+    {
+      "id": "04_gpay_ramesh_again",
+      "from": "919880011223",
+      "payment_id": 1,
+      "decision": "duplicate",
+      "input": {
+        "kind": "screenshot",
+        "language": "en",
+        "verified_receipt": true,
+        "classifier": {
+          "label": "payment_success",
+          "score": 0.926
+        },
+        "text": "Google Pay\n₹4,500\nCompleted\nTo: SRI LAKSHMI TRADERS\nsrilakshmitraders@okaxis\nFrom: Ramesh Kumar (HDFC Bank)\nramesh.k@okhdfcbank\nDate & Time: 04 Dec 2026, 10:42 AM\nUPI transaction ID: 418203957716\nSynthetic sample · HisaabBot demo"
+      },
+      "payment": {
+        "amount": "4500.00",
+        "currency": "INR",
+        "utr": "418203957716",
+        "paid_by": "Ramesh Kumar",
+        "payer_upi": "ramesh.k@okhdfcbank",
+        "paid_to": "SRI LAKSHMI TRADERS",
+        "payee_upi": "srilakshmitraders@okaxis",
+        "paid_at": "2026-12-04T10:42",
+        "app": "Google Pay"
+      },
+      "match": null,
+      "balance_due": null,
+      "questions": [],
+      "checks": [
+        "payee_upi '@okaxis' expanded to the full UPI ID on the screenshot (srilakshmitraders@okaxis).",
+        "UTR already on #1"
+      ],
+      "owner_message": "🔁 Already have this payment (UTR 418203957716, ref #1). Not counted twice.",
+      "replies": [
+        {
+          "to": "919880011223",
+          "role": "customer",
+          "language": "en",
+          "text": "👍 We already have this payment.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        }
+      ]
+    },
+    {
+      "id": "05_phonepe_pending",
+      "from": "919902233445",
+      "payment_id": 4,
+      "decision": "rejected",
+      "input": {
+        "kind": "screenshot",
+        "language": "en",
+        "verified_receipt": true,
+        "classifier": {
+          "label": "not_payment",
+          "score": 0.549
+        },
+        "text": "PhonePe\nPayment Pending\nPaid to\nSri Lakshmi Traders\n9845012345@ybl\n₹8,000\nDebited from: Suresh Gowda\nUTR: 739120488813\nYour bank is processing this payment.\n11:49 AM on 05 Dec 2026\nSynthetic sample · HisaabBot demo"
+      },
+      "payment": {
+        "amount": "8000.00",
+        "currency": "INR",
+        "utr": "739120488813",
+        "paid_by": "Suresh Gowda",
+        "payer_upi": null,
+        "paid_to": "Sri Lakshmi Traders",
+        "payee_upi": "9845012345@ybl",
+        "paid_at": "2026-12-05T11:49",
+        "app": "PhonePe"
+      },
+      "match": null,
+      "balance_due": null,
+      "questions": [
+        "the screenshot says the payment is pending or failed, not successful."
+      ],
+      "checks": [],
+      "owner_message": "⛔ Not recorded — the screenshot says the payment is pending or failed, not successful. (₹8,000.00 from Suresh Gowda on 05 Dec 2026 11:49 AM (UTR 739120488813))",
+      "replies": [
+        {
+          "to": "919902233445",
+          "role": "customer",
+          "language": "en",
+          "text": "⚠️ This doesn't look like a successful payment. Please send the receipt again once it shows Successful.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        }
+      ]
+    },
+    {
+      "id": "06_gpay_other_shop",
+      "from": "919880011223",
+      "payment_id": 5,
+      "decision": "question",
+      "input": {
+        "kind": "screenshot",
+        "language": "en",
+        "verified_receipt": true,
+        "classifier": {
+          "label": "payment_success",
+          "score": 0.938
+        },
+        "text": "Google Pay\n₹3,100\nCompleted\nTo: Manjunath Hardware\nmanjuhardware@okicici\nFrom: Ramesh Kumar (HDFC Bank)\nramesh.k@okhdfcbank\nDate & Time: 04 Dec 2026, 04:20 PM\nUPI transaction ID: 418299310652\nSynthetic sample · HisaabBot demo"
+      },
+      "payment": {
+        "amount": "3100.00",
+        "currency": "INR",
+        "utr": "418299310652",
+        "paid_by": "Ramesh Kumar",
+        "payer_upi": "ramesh.k@okhdfcbank",
+        "paid_to": "Manjunath Hardware",
+        "payee_upi": "manjuhardware@okicici",
+        "paid_at": "2026-12-04T16:20",
+        "app": "Google Pay"
+      },
+      "match": {
+        "party": "Ramesh Kumar",
+        "confidence": 1.0,
+        "evidence": "UPI ID ramesh.k@okhdfcbank on file + sent from the customer's own WhatsApp number + name 'Ramesh Kumar' ≈ 'Ramesh Kumar' (100% similar)"
+      },
+      "balance_due": "₹12,700.00",
+      "questions": [
+        "This looks like a payment to Manjunath Hardware, not Sri Lakshmi Traders."
+      ],
+      "checks": [
+        "Amount ₹3,100.00 ≤ balance due ₹8,200.00",
+        "Matched Ramesh Kumar (100%): UPI ID ramesh.k@okhdfcbank on file + sent from the customer's own WhatsApp number + name 'Ramesh Kumar' ≈ 'Ramesh Kumar' (100% similar)"
+      ],
+      "owner_message": "❓ Not recorded yet — ₹3,100.00 from Ramesh Kumar on 04 Dec 2026 04:20 PM (UTR 418299310652). This looks like a payment to Manjunath Hardware, not Sri Lakshmi Traders. (ref #5)",
+      "replies": [
+        {
+          "to": "919880011223",
+          "role": "customer",
+          "language": "en",
+          "text": "🙏 Thanks! We'll check this payment and get back to you.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        },
+        {
+          "to": "919845012345",
+          "role": "owner",
+          "language": "en",
+          "text": "From +919880011223: ❓ Not recorded yet — ₹3,100.00 from Ramesh Kumar on 04 Dec 2026 04:20 PM (UTR 418299310652). This looks like a payment to Manjunath Hardware, not Sri Lakshmi Traders. (ref #5)",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        }
+      ]
+    },
+    {
+      "id": "07_gpay_new_customer",
+      "from": "919812300007",
+      "payment_id": 6,
+      "decision": "question",
+      "input": {
+        "kind": "screenshot",
+        "language": "en",
+        "verified_receipt": true,
+        "classifier": {
+          "label": "payment_success",
+          "score": 0.926
+        },
+        "text": "Google Pay\n₹1,800\nCompleted\nTo: SRI LAKSHMI TRADERS\nsrilakshmitraders@okaxis\nFrom: Farhan Sheikh (State Bank of India)\nfarhan.s@oksbi\nDate & Time: 05 Dec 2026, 09:15 AM\nUPI transaction ID: 418377120934\nSynthetic sample · HisaabBot demo"
+      },
+      "payment": {
+        "amount": "1800.00",
+        "currency": "INR",
+        "utr": "418377120934",
+        "paid_by": "Farhan Sheikh",
+        "payer_upi": "farhan.s@oksbi",
+        "paid_to": "SRI LAKSHMI TRADERS",
+        "payee_upi": "srilakshmitraders@okaxis",
+        "paid_at": "2026-12-05T09:15",
+        "app": "Google Pay"
+      },
+      "match": {
+        "party": null,
+        "confidence": 0.0,
+        "evidence": "no UPI ID, phone number or name matches a customer"
+      },
+      "balance_due": null,
+      "questions": [
+        "Who is Farhan Sheikh? I don't have them as a customer."
+      ],
+      "checks": [
+        "payee_upi '@okaxis' expanded to the full UPI ID on the screenshot (srilakshmitraders@okaxis)."
+      ],
+      "owner_message": "❓ Not recorded yet — ₹1,800.00 from Farhan Sheikh on 05 Dec 2026 09:15 AM (UTR 418377120934). Who is Farhan Sheikh? I don't have them as a customer. (ref #6)",
+      "replies": [
+        {
+          "to": "919812300007",
+          "role": "customer",
+          "language": "en",
+          "text": "🙏 Thanks! We'll check this payment and get back to you.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        },
+        {
+          "to": "919845012345",
+          "role": "owner",
+          "language": "en",
+          "text": "From +919812300007: ❓ Not recorded yet — ₹1,800.00 from Farhan Sheikh on 05 Dec 2026 09:15 AM (UTR 418377120934). Who is Farhan Sheikh? I don't have them as a customer. (ref #6)",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        }
+      ]
+    },
+    {
+      "id": "08_paytm_old",
+      "from": "919845566778",
+      "payment_id": 7,
+      "decision": "question",
+      "input": {
+        "kind": "screenshot",
+        "language": "en",
+        "verified_receipt": true,
+        "classifier": {
+          "label": "payment_success",
+          "score": 0.968
+        },
+        "text": "Paytm\nPayment Successful\n₹6,000\nTo: Sri Lakshmi Traders\nEmail: srilakshmitraders@okaxis\nFrom: Anitha Rao\nUPI Ref No: 633087712045\nDate & Time: 26/09/2026 11:30 AM\nSynthetic sample · HisaabBot demo"
+      },
+      "payment": {
+        "amount": "6000.00",
+        "currency": "INR",
+        "utr": "633087712045",
+        "paid_by": "Anitha Rao",
+        "payer_upi": null,
+        "paid_to": "Sri Lakshmi Traders",
+        "payee_upi": "srilakshmitraders@okaxis",
+        "paid_at": "2026-09-26T11:30",
+        "app": "Paytm"
+      },
+      "match": {
+        "party": "Anitha Rao",
+        "confidence": 1.0,
+        "evidence": "sent from the customer's own WhatsApp number + name 'Anitha Rao' ≈ 'Anitha Rao' (100% similar)"
+      },
+      "balance_due": "₹12,000.00",
+      "questions": [
+        "This payment is from 26 Sep 2026, 70 days ago — was it already recorded?",
+        "Anitha Rao owes only ₹0.00 (after payments already waiting for you), but this is ₹6,000.00. Advance, or a mistake?"
+      ],
+      "checks": [
+        "Couldn't parse payer_upi 'Anitha Rao'.",
+        "Date read from the screenshot text ('Date & Time: 26/09/2026 11:30 AM').",
+        "Matched Anitha Rao (100%): sent from the customer's own WhatsApp number + name 'Anitha Rao' ≈ 'Anitha Rao' (100% similar)"
+      ],
+      "owner_message": "❓ Not recorded yet — ₹6,000.00 from Anitha Rao on 26 Sep 2026 11:30 AM (UTR 633087712045). This payment is from 26 Sep 2026, 70 days ago — was it already recorded? Anitha Rao owes only ₹0.00 (after payments already waiting for you), but this is ₹6,000.00. Advance, or a mistake? (ref #7)",
+      "replies": [
+        {
+          "to": "919845566778",
+          "role": "customer",
+          "language": "en",
+          "text": "🙏 Thanks! We'll check this payment and get back to you.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        },
+        {
+          "to": "919845012345",
+          "role": "owner",
+          "language": "en",
+          "text": "From +919845566778: ❓ Not recorded yet — ₹6,000.00 from Anitha Rao on 26 Sep 2026 11:30 AM (UTR 633087712045). This payment is from 26 Sep 2026, 70 days ago — was it already recorded? Anitha Rao owes only ₹0.00 (after payments already waiting for you), but this is ₹6,000.00. Advance, or a mistake? (ref #7)",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        }
+      ]
+    },
+    {
+      "id": "09_chat_not_payment",
+      "from": "919845566778",
+      "payment_id": 8,
+      "decision": "rejected",
+      "input": {
+        "kind": "screenshot",
+        "language": "en",
+        "verified_receipt": true,
+        "classifier": {
+          "label": "not_payment",
+          "score": 0.743
+        },
+        "text": "WhatsApp\nAnna\nonline\nAnna tomorrow I will send balance\nok no problem\n11:02 AM\nSynthetic sample · HisaabBot demo"
+      },
+      "payment": {
+        "amount": null,
+        "currency": "INR",
+        "utr": null,
+        "paid_by": null,
+        "payer_upi": null,
+        "paid_to": null,
+        "payee_upi": null,
+        "paid_at": null,
+        "app": null
+      },
+      "match": null,
+      "balance_due": null,
+      "questions": [
+        "this is not a payment screenshot."
+      ],
+      "checks": [],
+      "owner_message": "⛔ Not recorded — this is not a payment screenshot.",
+      "replies": [
+        {
+          "to": "919845566778",
+          "role": "customer",
+          "language": "en",
+          "text": "🙏 Hi! Please send your UPI payment screenshot here and we'll record it.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        }
+      ]
+    },
+    {
+      "id": "10_voice_kiran",
+      "from": "919731122334",
+      "shows": "voice note in English, matched by name + phone, unverified claim waits for approval",
+      "payment_id": 9,
+      "decision": "pending",
+      "input": {
+        "kind": "voice",
+        "language": "en",
+        "verified_receipt": false,
+        "classifier": {
+          "label": "other",
+          "score": 0.528
+        },
+        "text": "Hello, this is Kieran Hedge. I have paid 4,800 rupees for the December bill, by phone P.E. The UTR number is 633199887766. Thank you."
+      },
+      "payment": {
+        "amount": "4800.00",
+        "currency": "INR",
+        "utr": "633199887766",
+        "paid_by": "Kieran Hedge",
+        "payer_upi": null,
+        "paid_to": null,
+        "payee_upi": null,
+        "paid_at": "2026-12-05T12:49",
+        "app": null
+      },
+      "match": {
+        "party": "Kiran Hegde",
+        "confidence": 0.99,
+        "evidence": "sent from the customer's own WhatsApp number + name 'Kieran Hedge' ≈ 'Kiran Hegde' (87% similar)"
+      },
+      "balance_due": "₹7,050.00",
+      "questions": [],
+      "checks": [
+        "Couldn't parse paid_at 'December'.",
+        "No date in the message; using the time it was received.",
+        "Voice claim, no receipt: confirm it in your bank / UPI app before approving.",
+        "Amount ₹4,800.00 ≤ balance due ₹4,800.00",
+        "Matched Kiran Hegde (99%): sent from the customer's own WhatsApp number + name 'Kieran Hedge' ≈ 'Kiran Hegde' (87% similar)"
+      ],
+      "owner_message": "🕒 Ready to approve #9: ₹4,800.00 from Kieran Hedge on 05 Dec 2026 12:49 PM (UTR 633199887766) from Kiran Hegde (99% match). Balance would become ₹2,250.00. ⚠️ No receipt: check your bank app first. Reply 'ok #9' to record it.",
+      "replies": [
+        {
+          "to": "919731122334",
+          "role": "customer",
+          "language": "en",
+          "text": "🙏 Thanks! We got your payment of ₹4,800.00 (UTR 633199887766). We'll confirm it shortly.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        },
+        {
+          "to": "919845012345",
+          "role": "owner",
+          "language": "en",
+          "text": "From +919731122334: 🕒 Ready to approve #9: ₹4,800.00 from Kieran Hedge on 05 Dec 2026 12:49 PM (UTR 633199887766) from Kiran Hegde (99% match). Balance would become ₹2,250.00. ⚠️ No receipt: check your bank app first. Reply 'ok #9' to record it.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        }
+      ]
+    },
+    {
+      "id": "11_text_suresh_hinglish",
+      "from": "919900011111",
+      "shows": "messy reference \"Suresh G\" matched to Suresh Gowda, reply in Hinglish",
+      "payment_id": 10,
+      "decision": "pending",
+      "input": {
+        "kind": "text",
+        "language": "hinglish",
+        "verified_receipt": false,
+        "classifier": {
+          "label": "other",
+          "score": 0.787
+        },
+        "text": "Bhaiya Suresh G ka 8000 bhej diya PhonePe se, UTR 739120488899"
+      },
+      "payment": {
+        "amount": "8000.00",
+        "currency": "INR",
+        "utr": "739120488899",
+        "paid_by": "Suresh G",
+        "payer_upi": null,
+        "paid_to": null,
+        "payee_upi": null,
+        "paid_at": "2026-12-05T12:49",
+        "app": "PhonePe"
+      },
+      "match": {
+        "party": "Suresh Gowda",
+        "confidence": 0.85,
+        "evidence": "name 'Suresh G' = first name + initial of 'Suresh Gowda'"
+      },
+      "balance_due": "₹8,000.00",
+      "questions": [],
+      "checks": [
+        "paid_by taken from the message text (Suresh G).",
+        "No date in the message; using the time it was received.",
+        "Text claim, no receipt: confirm it in your bank / UPI app before approving.",
+        "Amount ₹8,000.00 ≤ balance due ₹8,000.00",
+        "Matched Suresh Gowda (85%): name 'Suresh G' = first name + initial of 'Suresh Gowda'"
+      ],
+      "owner_message": "🕒 Ready to approve #10: ₹8,000.00 from Suresh G on 05 Dec 2026 12:49 PM (UTR 739120488899) from Suresh Gowda (85% match). Balance would become ₹0.00. ⚠️ No receipt: check your bank app first. Reply 'ok #10' to record it.",
+      "replies": [
+        {
+          "to": "919900011111",
+          "role": "customer",
+          "language": "hinglish",
+          "text": "🙏 Dhanyavaad! Aapka ₹8,000.00 ka payment (UTR 739120488899) mil gaya hai. Hum jaldi confirm karenge.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        },
+        {
+          "to": "919845012345",
+          "role": "owner",
+          "language": "en",
+          "text": "From +919900011111: 🕒 Ready to approve #10: ₹8,000.00 from Suresh G on 05 Dec 2026 12:49 PM (UTR 739120488899) from Suresh Gowda (85% match). Balance would become ₹0.00. ⚠️ No receipt: check your bank app first. Reply 'ok #10' to record it.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        }
+      ]
+    },
+    {
+      "id": "12_text_anitha_hindi",
+      "from": "919845566778",
+      "shows": "Hindi; held by a rule (she owes ₹0 — advance or mistake?), reply in Hindi",
+      "payment_id": 11,
+      "decision": "question",
+      "input": {
+        "kind": "text",
+        "language": "hi",
+        "verified_receipt": false,
+        "classifier": {
+          "label": "other",
+          "score": 0.841
+        },
+        "text": "भैया, मैंने 15000 रुपये भेज दिए हैं। UTR 527719034499 - अनीता"
+      },
+      "payment": {
+        "amount": "15000.00",
+        "currency": "INR",
+        "utr": "527719034499",
+        "paid_by": "अनीता",
+        "payer_upi": null,
+        "paid_to": null,
+        "payee_upi": null,
+        "paid_at": "2026-12-05T12:49",
+        "app": null
+      },
+      "match": {
+        "party": "Anitha Rao",
+        "confidence": 0.9,
+        "evidence": "sent from the customer's own WhatsApp number"
+      },
+      "balance_due": "₹12,000.00",
+      "questions": [
+        "Anitha Rao owes only ₹0.00 (after payments already waiting for you), but this is ₹15,000.00. Advance, or a mistake?"
+      ],
+      "checks": [
+        "paid_by taken from the message text (अनीता).",
+        "No date in the message; using the time it was received.",
+        "Text claim, no receipt: confirm it in your bank / UPI app before approving.",
+        "Matched Anitha Rao (90%): sent from the customer's own WhatsApp number"
+      ],
+      "owner_message": "❓ Not recorded yet — ₹15,000.00 from अनीता on 05 Dec 2026 12:49 PM (UTR 527719034499). Anitha Rao owes only ₹0.00 (after payments already waiting for you), but this is ₹15,000.00. Advance, or a mistake? (ref #11)",
+      "replies": [
+        {
+          "to": "919845566778",
+          "role": "customer",
+          "language": "hi",
+          "text": "🙏 धन्यवाद! हम इस भुगतान की जाँच करके आपको बताएँगे।",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        },
+        {
+          "to": "919845012345",
+          "role": "owner",
+          "language": "en",
+          "text": "From +919845566778: ❓ Not recorded yet — ₹15,000.00 from अनीता on 05 Dec 2026 12:49 PM (UTR 527719034499). Anitha Rao owes only ₹0.00 (after payments already waiting for you), but this is ₹15,000.00. Advance, or a mistake? (ref #11)",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        }
+      ]
+    },
+    {
+      "id": "13_text_ramesh_unclear",
+      "from": "919880011223",
+      "shows": "unclear — no amount, no UTR; asks instead of guessing, in Hinglish",
+      "payment_id": 12,
+      "decision": "question",
+      "input": {
+        "kind": "text",
+        "language": "hinglish",
+        "verified_receipt": false,
+        "classifier": {
+          "label": "other",
+          "score": 0.656
+        },
+        "text": "bhaiya payment kar diya hai, check kar lena"
+      },
+      "payment": {
+        "amount": null,
+        "currency": "INR",
+        "utr": null,
+        "paid_by": null,
+        "payer_upi": null,
+        "paid_to": null,
+        "payee_upi": null,
+        "paid_at": "2026-12-05T12:49",
+        "app": null
+      },
+      "match": {
+        "party": "Ramesh Kumar",
+        "confidence": 0.9,
+        "evidence": "sent from the customer's own WhatsApp number"
+      },
+      "balance_due": "₹12,700.00",
+      "questions": [
+        "The message doesn't say how much was paid.",
+        "The message has no UTR / transaction ID."
+      ],
+      "checks": [
+        "Field extraction failed: fastino/gliner2-large-v1 failed: The model ran, but the response could not be returned because of an internal error. You can retry the request.",
+        "No date in the message; using the time it was received.",
+        "Text claim, no receipt: confirm it in your bank / UPI app before approving.",
+        "Matched Ramesh Kumar (90%): sent from the customer's own WhatsApp number"
+      ],
+      "owner_message": "❓ Not recorded yet — Payment on 05 Dec 2026 12:49 PM. The message doesn't say how much was paid. The message has no UTR / transaction ID. (ref #12)",
+      "replies": [
+        {
+          "to": "919880011223",
+          "role": "customer",
+          "language": "hinglish",
+          "text": "🙏 Kripya amount aur UTR number bhejiye, ya payment ka screenshot bhejiye.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        },
+        {
+          "to": "919845012345",
+          "role": "owner",
+          "language": "en",
+          "text": "From +919880011223: ❓ Not recorded yet — Payment on 05 Dec 2026 12:49 PM. The message doesn't say how much was paid. The message has no UTR / transaction ID. (ref #12)",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        }
+      ]
+    },
+    {
+      "id": "owner: waiting",
+      "from": "919845012345",
+      "owner_reply": {
+        "to": "919845012345",
+        "role": "owner",
+        "language": "en",
+        "text": "Ready to approve (reply 'ok #id'):\n#1 ₹4,500.00 from Ramesh Kumar (100% match)\n#2 ₹12,000.00 from Anitha Rao (100% match)\n#3 ₹2,250.00 from Kiran Hegde (100% match)\n#9 ₹4,800.00 from Kiran Hegde (99% match) · voice, no receipt: check your bank app\n#10 ₹8,000.00 from Suresh Gowda (85% match) · text, no receipt: check your bank app\n\nNeed your answer:\n#5 ₹3,100.00 from Ramesh Kumar: This looks like a payment to Manjunath Hardware, not Sri Lakshmi Traders.\n   reply: #5 is <customer name>\n#6 ₹1,800.00 from Farhan Sheikh: Who is Farhan Sheikh? I don't have them as a customer.\n   reply: #6 is <customer name>\n#7 ₹6,000.00 from Anitha Rao: This payment is from 26 Sep 2026, 70 days ago — was it already recorded? Anitha Rao owes only ₹0.00 (after payments already waiting for you), but this is ₹6,000.00. Advance, or a mistake?\n   reply: #7 is <customer name>\n#11 ₹15,000.00 from Anitha Rao: Anitha Rao owes only ₹0.00 (after payments already waiting for you), but this is ₹15,000.00. Advance, or a mistake?\n   reply: #11 is <customer name>\n#12 ? from Ramesh Kumar: The message doesn't say how much was paid. The message has no UTR / transaction ID.\n   reply: #12 is <customer name>",
+        "guard": {
+          "safe": true,
+          "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+        },
+        "sent": true
+      },
+      "customers_told": []
+    },
+    {
+      "id": "owner: ok #1 #2 #3",
+      "from": "919845012345",
+      "owner_reply": {
+        "to": "919845012345",
+        "role": "owner",
+        "language": "en",
+        "text": "✅ #1 ₹4,500.00 recorded for Ramesh Kumar. Balance due: ₹8,200.00.\n✅ #2 ₹12,000.00 recorded for Anitha Rao. Balance due: ₹0.00.\n✅ #3 ₹2,250.00 recorded for Kiran Hegde. Balance due: ₹4,800.00.",
+        "guard": {
+          "safe": true,
+          "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+        },
+        "sent": true
+      },
+      "customers_told": [
+        {
+          "to": "919880011223",
+          "role": "customer",
+          "language": "hinglish",
+          "text": "✅ ₹4,500.00 ka payment mil gaya, dhanyavaad! Baaki: ₹8,200.00.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        },
+        {
+          "to": "919845566778",
+          "role": "customer",
+          "language": "hi",
+          "text": "✅ ₹12,000.00 का भुगतान मिल गया, धन्यवाद! बाकी राशि: ₹0.00।",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        },
+        {
+          "to": "919731122334",
+          "role": "customer",
+          "language": "en",
+          "text": "✅ Payment of ₹2,250.00 received, thank you! Balance due: ₹4,800.00.",
+          "guard": {
+            "safe": true,
+            "verdict": "Safety: Safe\nCategories: None\nRefusal: No"
+          },
+          "sent": true
+        }
+      ]
+    }
+  ],
+  "outstanding": [
+    {
+      "party": "Ramesh Kumar",
+      "billed_paise": 1270000,
+      "paid_paise": 450000,
+      "balance_paise": 820000,
+      "billed": "₹12,700.00",
+      "paid": "₹4,500.00",
+      "balance": "₹8,200.00",
+      "oldest_due": "2026-11-10"
+    },
+    {
+      "party": "Suresh Gowda",
+      "billed_paise": 800000,
+      "paid_paise": 0,
+      "balance_paise": 800000,
+      "billed": "₹8,000.00",
+      "paid": "₹0.00",
+      "balance": "₹8,000.00",
+      "oldest_due": "2026-11-25"
+    },
+    {
+      "party": "Kiran Hegde",
+      "billed_paise": 705000,
+      "paid_paise": 225000,
+      "balance_paise": 480000,
+      "billed": "₹7,050.00",
+      "paid": "₹2,250.00",
+      "balance": "₹4,800.00",
+      "oldest_due": "2026-11-12"
+    },
+    {
+      "party": "Anitha Rao",
+      "billed_paise": 1200000,
+      "paid_paise": 1200000,
+      "balance_paise": 0,
+      "billed": "₹12,000.00",
+      "paid": "₹12,000.00",
+      "balance": "₹0.00",
+      "oldest_due": "2026-11-20"
+    }
+  ],
+  "waiting": {
+    "ready_to_approve": [
+      {
+        "payment_id": 10,
+        "status": "pending",
+        "party": "Suresh Gowda",
+        "payer_name": "Suresh G",
+        "payer_upi": null,
+        "amount": "₹8,000.00",
+        "utr": "739120488899",
+        "paid_at": "2026-12-05T12:49:49",
+        "received_at": "2026-12-05T12:49:50",
+        "app": "PhonePe",
+        "kind": "text",
+        "lang": "hinglish",
+        "match_confidence": 0.85,
+        "match": "name 'Suresh G' = first name + initial of 'Suresh Gowda'",
+        "decision": "Ready to approve: every check passed. No receipt — confirm in the bank / UPI app first.",
+        "questions": []
+      },
+      {
+        "payment_id": 9,
+        "status": "pending",
+        "party": "Kiran Hegde",
+        "payer_name": "Kieran Hedge",
+        "payer_upi": null,
+        "amount": "₹4,800.00",
+        "utr": "633199887766",
+        "paid_at": "2026-12-05T12:49:47",
+        "received_at": "2026-12-05T12:49:48",
+        "app": null,
+        "kind": "voice",
+        "lang": "en",
+        "match_confidence": 0.99,
+        "match": "sent from the customer's own WhatsApp number + name 'Kieran Hedge' ≈ 'Kiran Hegde' (87% similar)",
+        "decision": "Ready to approve: every check passed. No receipt — confirm in the bank / UPI app first.",
+        "questions": []
+      }
+    ],
+    "need_answer": [
+      {
+        "payment_id": 12,
+        "status": "question",
+        "party": "Ramesh Kumar",
+        "payer_name": null,
+        "payer_upi": null,
+        "amount": null,
+        "utr": null,
+        "paid_at": "2026-12-05T12:49:52",
+        "received_at": "2026-12-05T12:49:53",
+        "app": null,
+        "kind": "text",
+        "lang": "hinglish",
+        "match_confidence": 0.9,
+        "match": "sent from the customer's own WhatsApp number",
+        "decision": "Held for the owner: The message doesn't say how much was paid. The message has no UTR / transaction ID.",
+        "questions": [
+          "The message doesn't say how much was paid.",
+          "The message has no UTR / transaction ID."
+        ]
+      },
+      {
+        "payment_id": 11,
+        "status": "question",
+        "party": "Anitha Rao",
+        "payer_name": "अनीता",
+        "payer_upi": null,
+        "amount": "₹15,000.00",
+        "utr": "527719034499",
+        "paid_at": "2026-12-05T12:49:50",
+        "received_at": "2026-12-05T12:49:51",
+        "app": null,
+        "kind": "text",
+        "lang": "hi",
+        "match_confidence": 0.9,
+        "match": "sent from the customer's own WhatsApp number",
+        "decision": "Held for the owner: Anitha Rao owes only ₹0.00 (after payments already waiting for you), but this is ₹15,000.00. Advance, or a mistake?",
+        "questions": [
+          "Anitha Rao owes only ₹0.00 (after payments already waiting for you), but this is ₹15,000.00. Advance, or a mistake?"
+        ]
+      },
+      {
+        "payment_id": 7,
+        "status": "question",
+        "party": "Anitha Rao",
+        "payer_name": "Anitha Rao",
+        "payer_upi": null,
+        "amount": "₹6,000.00",
+        "utr": "633087712045",
+        "paid_at": "2026-09-26T11:30:00",
+        "received_at": "2026-12-05T12:49:43",
+        "app": "Paytm",
+        "kind": "screenshot",
+        "lang": "en",
+        "match_confidence": 1.0,
+        "match": "sent from the customer's own WhatsApp number + name 'Anitha Rao' ≈ 'Anitha Rao' (100% similar)",
+        "decision": "Held for the owner: This payment is from 26 Sep 2026, 70 days ago — was it already recorded? Anitha Rao owes only ₹0.00 (after payments already waiting for you), but this is ₹6,000.00. Advance, or a mistake?",
+        "questions": [
+          "This payment is from 26 Sep 2026, 70 days ago — was it already recorded?",
+          "Anitha Rao owes only ₹0.00 (after payments already waiting for you), but this is ₹6,000.00. Advance, or a mistake?"
+        ]
+      },
+      {
+        "payment_id": 6,
+        "status": "question",
+        "party": null,
+        "payer_name": "Farhan Sheikh",
+        "payer_upi": "farhan.s@oksbi",
+        "amount": "₹1,800.00",
+        "utr": "418377120934",
+        "paid_at": "2026-12-05T09:15:00",
+        "received_at": "2026-12-05T12:49:40",
+        "app": "Google Pay",
+        "kind": "screenshot",
+        "lang": "en",
+        "match_confidence": 0.0,
+        "match": "no UPI ID, phone number or name matches a customer",
+        "decision": "Held for the owner: Who is Farhan Sheikh? I don't have them as a customer.",
+        "questions": [
+          "Who is Farhan Sheikh? I don't have them as a customer."
+        ]
+      },
+      {
+        "payment_id": 5,
+        "status": "question",
+        "party": "Ramesh Kumar",
+        "payer_name": "Ramesh Kumar",
+        "payer_upi": "ramesh.k@okhdfcbank",
+        "amount": "₹3,100.00",
+        "utr": "418299310652",
+        "paid_at": "2026-12-04T16:20:00",
+        "received_at": "2026-12-05T12:49:36",
+        "app": "Google Pay",
+        "kind": "screenshot",
+        "lang": "en",
+        "match_confidence": 1.0,
+        "match": "UPI ID ramesh.k@okhdfcbank on file + sent from the customer's own WhatsApp number + name 'Ramesh Kumar' ≈ 'Ramesh Kumar' (100% similar)",
+        "decision": "Held for the owner: This looks like a payment to Manjunath Hardware, not Sri Lakshmi Traders.",
+        "questions": [
+          "This looks like a payment to Manjunath Hardware, not Sri Lakshmi Traders."
+        ]
+      }
+    ]
+  }
+}

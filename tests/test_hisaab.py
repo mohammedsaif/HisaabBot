@@ -306,7 +306,9 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setenv("HISAAB_DB", str(tmp_path / "wa.db"))
     from hisaab import whatsapp
 
+    monkeypatch.setenv("OWNER_PHONES", "919845012345")
     whatsapp._state.clear()
+    whatsapp._state["reader"] = OfflineReader(load_rules())  # never call SIE from tests
     return TestClient(whatsapp.app)
 
 
@@ -502,3 +504,249 @@ def test_upi_containing():
     assert parse.upi_containing("@okaxis", REAL_GPAY) == "srilakshmitraders@okaxis"
     assert parse.upi_containing("@ok", REAL_GPAY) is None  # matches two IDs: ambiguous
     assert parse.upi_containing("Anitha Rao", REAL_GPAY) is None
+
+
+# ── Track 1: languages, text/voice claims, match confidence, approval, guard ──
+from hisaab.inbox import Inbox  # noqa: E402
+from hisaab.lang import customer_reply, detect_lang  # noqa: E402
+from hisaab.pipeline import read_text_message  # noqa: E402
+from hisaab.sie import parse_guard_verdict  # noqa: E402
+
+OWNER = "919845012345"
+
+
+@pytest.mark.parametrize("text, want", [
+    ("I have paid 4800 by PhonePe", "en"),
+    ("Bhaiya Suresh G ka 8000 bhej diya PhonePe se", "hinglish"),
+    ("भैया, मैंने 15000 रुपये भेज दिए हैं", "hi"),
+    ("ನಾನು ಹಣ ಕಳುಹಿಸಿದ್ದೇನೆ", "kn"),
+    ("", "en"),
+])
+def test_detect_lang(text, want):
+    assert detect_lang(text) == want
+
+
+def test_customer_reply_templates():
+    assert "₹4,500.00" in customer_reply("pending", "en", amount="₹4,500.00", utr="418203957716")
+    assert "418203957716" in customer_reply("pending", "en", amount="₹1", utr="418203957716")
+    assert "भुगतान" in customer_reply("booked", "hi", amount="₹1", balance="₹0")
+    assert "dhanyavaad" in customer_reply("booked", "hinglish", amount="₹1", balance="₹0")
+    # Kannada falls back to English (machine translation changed the meaning in testing)
+    assert customer_reply("booked", "kn", amount="₹1", balance="₹0") == customer_reply("booked", "en", amount="₹1", balance="₹0")
+
+
+def test_claim_fields():
+    f = parse.claim_fields("Bhaiya Suresh G ka 8000 bhej diya PhonePe se, UTR 739120488899")
+    assert f["amount"] == "8000" and f["utr"] == "739120488899" and f["paid_by"] == "Suresh G"
+    f = parse.claim_fields("भैया, मैंने 15000 रुपये भेज दिए हैं। UTR 527719034499 - अनीता")
+    assert f["amount"] == "15000" and f["paid_by"] == "अनीता"
+
+
+def test_text_claim_is_never_auto_booked(reader, rules):
+    r = read_text_message(reader, "I have paid 4800 rupees, UTR 633199887766. Kiran Hegde", "t1", rules, now=NOW)
+    assert r.status == BOOKABLE and r.verified is False and r.kind == "text"
+    assert r.amount == Decimal("4800.00") and r.utr == "633199887766"
+
+
+def test_text_without_details_asks(reader, rules):
+    r = read_text_message(reader, "bhaiya payment kar diya hai, check kar lena", "t2", rules, now=NOW)
+    assert r.status == QUESTION and r.need_details and r.lang == "hinglish"
+
+
+def test_text_that_is_not_a_claim_is_rejected(reader, rules):
+    r = read_text_message(reader, "hello, what time do you open?", "t3", rules, now=NOW)
+    assert r.status == REJECTED
+
+
+@pytest.fixture
+def appr():
+    led = Ledger(":memory:", require_approval=True, min_match_confidence=0.8)
+    seed(led)
+    yield led
+    led.close()
+
+
+def claim(reader, rules, text):
+    return read_text_message(reader, text, "c", rules, now=NOW)
+
+
+def test_match_first_name_plus_initial_and_phone(appr, reader, rules):
+    m = appr.match_party(claim(reader, rules, "Suresh G ka 8000 bhej diya, UTR 739120488899"))
+    assert m.party == "Suresh Gowda" and 0.8 <= m.confidence < 1.0
+    m = appr.match_party(claim(reader, rules, "paid 100 UTR 111122223333"), source_phone="919731122334")
+    assert m.party == "Kiran Hegde" and m.confidence >= 0.9
+
+
+def test_match_conflict_between_name_and_phone(appr, reader, rules):
+    m = appr.match_party(claim(reader, rules, "paid 100, UTR 111122223333 - Anitha Rao"),
+                         source_phone="919731122334")  # Kiran's phone
+    assert m.conflict
+
+
+def test_overpayment_is_held(appr, reader, rules):
+    out = appr.record(claim(reader, rules, "भैया, मैंने 15000 रुपये भेज दिए हैं। UTR 527719034499 - अनीता"),
+                      source_phone="919845566778")
+    assert out.status == "question" and "Advance, or a mistake?" in out.message
+    assert out.record["decision"] == "question" and out.record["match"]["party"] == "Anitha Rao"
+
+
+def test_approve_and_reject(appr, shots, reader, rules):
+    out = appr.record(read("01_gpay_ramesh", shots, reader, rules))
+    assert out.status == "pending" and appr.balance("Ramesh Kumar") == 1_270_000
+    view = appr.approve(out.payment_id)
+    assert view["balance"] == "₹8,200.00"
+    with pytest.raises((KeyError, ValueError)):
+        appr.approve(out.payment_id)  # only pending payments can be approved
+    out2 = appr.record(read("03_paytm_kiran", shots, reader, rules))
+    appr.reject(out2.payment_id)
+    assert appr.record(read("03_paytm_kiran", shots, reader, rules)).status == "pending"  # UTR released
+
+
+def test_parse_guard_verdict():
+    assert parse_guard_verdict("Safety: Safe\nCategories: None\nRefusal: No") is True
+    assert parse_guard_verdict("Safety: Unsafe\nCategories: Violent") is False
+    assert parse_guard_verdict("Safety: Controversial") is False
+    assert parse_guard_verdict("") is False
+
+
+def test_guard_blocks_and_tells_owner(appr, rules):
+    class Unsafe(OfflineReader):
+        def guard(self, text):
+            return False, "Safety: Unsafe\nCategories: Violent"
+
+    sent = []
+    box = Inbox(appr, Unsafe(rules), rules, owners={OWNER}, send=lambda to, t: sent.append((to, t)))
+    reply = box.deliver("919880011223", "anything")
+    assert reply.sent is False
+    assert sent and all(to == OWNER for to, _ in sent) and "safety check" in sent[0][1]
+
+
+def test_inbox_full_flow_with_languages(appr, shots, rules):
+    sent = []
+    box = Inbox(appr, OfflineReader(rules), rules, owners={OWNER}, send=lambda to, t: sent.append((to, t)))
+    h = box.screenshot("919880011223", shots["01_gpay_ramesh"].read_bytes(), str(shots["01_gpay_ramesh"]))
+    assert h.outcome.status == "pending"
+    assert [r.role for r in h.replies] == ["customer", "owner"]
+    h = box.text("919880011223", "bhaiya payment kar diya hai, check kar lena", "t")
+    assert h.outcome.status == "question" and h.replies[0].lang == "hinglish"
+    assert "UTR" in h.replies[0].text
+    sent.clear()
+    reply = box.owner(OWNER, "ok #1")
+    assert "#1" in reply.text
+    to_customer = [t for to, t in sent if to == "919880011223"]
+    assert to_customer and "dhanyavaad" in to_customer[0]  # Ramesh last wrote in Hinglish
+    j = h.as_json()
+    assert j["decision"] == "question" and j["replies"][0]["guard"]["safe"] is True
+
+
+def test_voice_note_offline(appr, rules, tmp_path):
+    wav = tmp_path / "v.wav"
+    wav.write_bytes(b"RIFF")
+    (tmp_path / "v.txt").write_text("Hello, this is Kiran Hegde. I have paid 4,800 rupees. "
+                                    "The UTR number is 633199887766.", encoding="utf-8")
+    box = Inbox(appr, OfflineReader(rules), rules, send=lambda to, t: None)
+    h = box.voice("919731122334", wav.read_bytes(), "wav", str(wav))
+    assert h.outcome.status == "pending" and h.receipt.kind == "voice"
+    assert h.outcome.record["match"]["party"] == "Kiran Hegde"
+
+
+def test_old_database_is_migrated(tmp_path):
+    import sqlite3
+
+    db = tmp_path / "old.db"
+    con = sqlite3.connect(db)
+    con.executescript("""
+    CREATE TABLE parties (id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, phone TEXT, upi_ids TEXT DEFAULT '');
+    CREATE TABLE payments (id INTEGER PRIMARY KEY, utr TEXT UNIQUE, party_id INTEGER, amount_paise INTEGER,
+        paid_at TEXT, received_at TEXT NOT NULL, payer_name TEXT, payer_upi TEXT, app TEXT, source_phone TEXT,
+        status TEXT NOT NULL CHECK (status IN ('booked','question','rejected')), questions TEXT NOT NULL DEFAULT '[]', receipt_id TEXT);
+    INSERT INTO payments (utr, amount_paise, received_at, status) VALUES ('123412341234', 100, '2026-11-01T10:00', 'booked');
+    """)
+    con.commit()
+    con.close()
+    led = Ledger(db, require_approval=True)
+    assert led.find_payment(utr="123412341234")
+    led.db.execute("UPDATE payments SET status='pending' WHERE id=1")  # CHECK now allows it
+
+
+def test_webhook_owner_text_goes_to_agent(client, monkeypatch):
+    from hisaab import whatsapp
+
+    sent = []
+    monkeypatch.setattr(whatsapp, "send", lambda to, text: sent.append((to, text)))
+    payload = {"entry": [{"changes": [{"value": {"messages": [
+        {"id": "wamid.9", "from": OWNER, "type": "text", "text": {"body": "help"}}]}}]}]}
+    assert client.post("/webhook", json=payload).status_code == 200
+    assert sent and sent[0][0] == OWNER and "I can help with" in sent[0][1]
+
+
+def test_demo_offline_end_to_end(tmp_path, monkeypatch, capsys):
+    import json
+
+    from hisaab import cli
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    out = tmp_path / "out.json"
+    assert cli.main(["--db", str(tmp_path / "d.db"), "demo", "--offline", "--json-out", str(out)]) == 0
+    data = json.loads(out.read_text(encoding="utf-8"))
+    bal = {r["party"]: r["balance"] for r in data["outstanding"]}
+    assert bal == {"Ramesh Kumar": "₹8,200.00", "Suresh Gowda": "₹8,000.00",
+                   "Kiran Hegde": "₹4,800.00", "Anitha Rao": "₹0.00"}
+    kinds = {e.get("input", {}).get("kind") for e in data["events"]}
+    langs = {e.get("input", {}).get("language") for e in data["events"]}
+    assert {"screenshot", "voice", "text"} <= kinds and {"en", "hi", "hinglish"} <= langs
+    assert data["messages_blocked_by_guard"] == 0
+
+
+# ── replays of the first real SIE run of the Track 1 inbox (2026-12-05) ──────
+class ReplayClaim(OfflineReader):
+    def __init__(self, rules, label, probs, fields):
+        super().__init__(rules)
+        self._label, self._probs, self._fields = label, probs, fields
+
+    def message_type(self, text, item_id):
+        return self._label, self._probs
+
+    def fields(self, text, item_id):
+        return dict(self._fields)
+
+
+def test_real_whisper_amount_with_rupees_and_misheard_name(appr, rules):
+    text = ("Hello, this is Kieran Hedge. I have paid 4,800 rupees for the December bill, by phone P.E. "
+            "The UTR number is 633199887766. Thank you.")
+    rd = ReplayClaim(rules, "other", {"other": 0.53, "payment_claim": 0.47},
+                     {"amount": "4,800 rupees", "paid_to": "Kieran Hedge", "paid_by": "Kieran Hedge",
+                      "utr": "633199887766", "paid_at": "December"})
+    r = read_text_message(rd, text, "v", rules, now=NOW, kind="voice")
+    assert r.amount == Decimal("4800.00") and not r.need_details
+    out = appr.record(r, source_phone="919731122334")  # Kiran's phone carries the match
+    assert out.status == "pending" and out.record["match"]["party"] == "Kiran Hegde"
+
+
+def test_real_hinglish_claim_without_payer_from_model(appr, rules):
+    rd = ReplayClaim(rules, "other", {"other": 0.79, "payment_claim": 0.21},
+                     {"amount": "8000", "utr": "739120488899"})
+    r = read_text_message(rd, "Bhaiya Suresh G ka 8000 bhej diya PhonePe se, UTR 739120488899", "t", rules, now=NOW)
+    assert r.paid_by == "Suresh G"
+    out = appr.record(r, source_phone="919900011111")
+    assert out.status == "pending" and out.record["match"]["party"] == "Suresh Gowda"
+    assert out.record["match"]["confidence"] == 0.85
+
+
+def test_real_hindi_amount_with_ru(appr, rules):
+    rd = ReplayClaim(rules, "other", {"other": 0.84, "payment_claim": 0.16},
+                     {"amount": "15000 रु", "utr": "527719034499"})
+    r = read_text_message(rd, "भैया, मैंने 15000 रुपये भेज दिए हैं। UTR 527719034499 - अनीता", "t", rules, now=NOW)
+    assert r.amount == Decimal("15000.00")
+    out = appr.record(r, source_phone="919845566778")
+    assert out.status == "question" and "Advance, or a mistake?" in out.message
+
+
+def test_guard_pii_only_is_allowed_for_owner_not_customer(appr, rules):
+    class PII(OfflineReader):
+        def guard(self, text):
+            return False, "Safety: Controversial\nCategories: PII\nRefusal: No"
+
+    box = Inbox(appr, PII(rules), rules, owners={OWNER}, send=lambda to, t: None)
+    assert box.deliver(OWNER, "UTR 418203957716 from +919880011223", role="owner").sent is True
+    assert box.deliver("919880011223", "hello").sent is False

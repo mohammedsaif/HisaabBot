@@ -1,6 +1,7 @@
 """Meta WhatsApp Cloud API webhook.  Run:  uv run uvicorn hisaab.whatsapp:app --port 8000
 
-Screenshots from anyone -> pipeline -> ledger.  Text from an owner -> agent.
+Customer screenshot / voice note / text -> Inbox (read with SIE, ledger decision, reply in the
+customer's language).  Text from an owner -> agent.  Every reply passes the SIE guard first.
 Always answers 200 quickly (Meta retries otherwise); the work runs in the background.
 """
 
@@ -16,21 +17,14 @@ from fastapi import BackgroundTasks, FastAPI, Request
 from fastapi.responses import PlainTextResponse
 
 from hisaab.config import ROOT, load_rules
+from hisaab.inbox import Inbox
 from hisaab.ledger import Ledger
-from hisaab.pipeline import OfflineReader, read_screenshot
+from hisaab.pipeline import OfflineReader
 
 log = logging.getLogger("hisaab.whatsapp")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 GRAPH = "https://graph.facebook.com/v21.0"
-
-CUSTOMER_REPLIES = {
-    "booked": "✅ Payment received, thank you!",
-    "duplicate": "👍 We already have this payment.",
-    "question": "🙏 Thanks! We'll confirm this payment shortly.",
-    "rejected": "⚠️ This doesn't look like a successful payment. Please check and send the "
-                "payment receipt once it shows Successful.",
-}
 SEND_SCREENSHOT = "🙏 Hi! Please send your UPI payment screenshot here and we'll record it."
 
 app = FastAPI(title="HisaabBot")
@@ -55,7 +49,7 @@ def rules() -> dict:
 
 def ledger() -> Ledger:
     if "ledger" not in _state:
-        _state["ledger"] = Ledger(env("HISAAB_DB") or ROOT / "hisaab.db")
+        _state["ledger"] = Ledger.from_rules(env("HISAAB_DB") or ROOT / "hisaab.db", rules())
     return _state["ledger"]
 
 
@@ -67,19 +61,19 @@ def reader():
             _state["reader"] = SIEReader(rules())
         else:
             log.warning("SIE_API_KEY / SIE_BASE_URL not set: using the OFFLINE reader "
-                        "(it can only read the synthetic sample screenshots).")
+                        "(it can only read the synthetic samples).")
             _state["reader"] = OfflineReader(rules())
     return _state["reader"]
 
 
-def agent():
-    if "agent" not in _state:
-        from hisaab.simple import SimpleAgent, make_agent
-
-        _state["agent"] = make_agent(ledger(), rules())
-        if isinstance(_state["agent"], SimpleAgent):
+def inbox() -> Inbox:
+    if "inbox" not in _state:
+        # send is looked up on each call so tests (and a token set later) take effect.
+        _state["inbox"] = Inbox(ledger(), reader(), rules(), owners=owner_phones(),
+                                send=lambda to, text: send(to, text))
+        if getattr(_state["inbox"].agent, "uses_model", True) is False:
             log.warning("ANTHROPIC_API_KEY not set: owner questions use the free keyword helper.")
-    return _state["agent"]
+    return _state["inbox"]
 
 
 # ── Graph API ────────────────────────────────────────────────────────────────
@@ -109,38 +103,34 @@ def download_media(media_id: str) -> bytes:
         return media.content
 
 
+def _audio_format(mime: str) -> str:
+    """WhatsApp voice notes are 'audio/ogg; codecs=opus'."""
+    sub = (mime or "audio/ogg").split(";")[0].split("/")[-1].lower()
+    return {"mpeg": "mp3", "x-wav": "wav", "wave": "wav", "mp4": "m4a", "aac": "aac"}.get(sub, sub or "ogg")
+
+
 # ── handlers ─────────────────────────────────────────────────────────────────
-def handle_screenshot(sender: str, media_id: str, msg_id: str) -> None:
-    image = download_media(media_id)
-    receipt = read_screenshot(reader(), image, f"wa-{msg_id}", rules())
-    outcome = ledger().record(receipt, source_phone=sender)
-    owners = owner_phones()
-    if sender in owners:
-        send(sender, outcome.message)
-        return
-    send(sender, CUSTOMER_REPLIES.get(outcome.status, CUSTOMER_REPLIES["question"]))
-    if outcome.status == "question":
-        for owner in owners:
-            send(owner, f"From +{sender}: {outcome.message}")
-
-
 def handle_message(msg: dict[str, Any]) -> None:
-    sender = str(msg.get("from", ""))
+    sender = str(msg.get("from", "")).lstrip("+")
     kind = msg.get("type")
+    item = f"wa-{msg.get('id', '')}"
+    box = inbox()
     try:
         if kind == "image":
-            handle_screenshot(sender, msg["image"]["id"], msg.get("id", ""))
+            box.screenshot(sender, download_media(msg["image"]["id"]), item)
         elif kind == "document" and str(msg["document"].get("mime_type", "")).startswith("image/"):
-            handle_screenshot(sender, msg["document"]["id"], msg.get("id", ""))
+            box.screenshot(sender, download_media(msg["document"]["id"]), item)
+        elif kind == "audio":
+            audio = msg["audio"]
+            box.voice(sender, download_media(audio["id"]), _audio_format(audio.get("mime_type", "")), item)
         elif kind == "text":
             body = msg.get("text", {}).get("body", "").strip()
-            if sender in owner_phones():
-                send(sender, agent().ask(body, user=sender))
+            if sender in box.owners:
+                box.owner(sender, body)
             else:
-                send(sender, SEND_SCREENSHOT)
-        else:
-            if sender not in owner_phones():
-                send(sender, SEND_SCREENSHOT)
+                box.text(sender, body, item)
+        elif sender not in box.owners:
+            box.deliver(sender, SEND_SCREENSHOT)
     except Exception:  # noqa: BLE001 - one bad message must never take the bot down
         log.exception("failed to handle message %s from %s", msg.get("id"), sender)
         try:

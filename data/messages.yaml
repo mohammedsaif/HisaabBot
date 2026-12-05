@@ -1,0 +1,45 @@
+# Demo inbox: messages that arrive on the shop's WhatsApp, in order, after the 9 screenshots.
+# kind: screenshot | voice | text. Phones match data/customers.csv (or are unknown on purpose).
+# All data is synthetic.
+
+screenshots:          # who forwarded each sample screenshot
+  01_gpay_ramesh: "919880011223"
+  02_phonepe_anitha: "919845566778"
+  03_paytm_kiran: "919731122334"
+  04_gpay_ramesh_again: "919880011223"
+  05_phonepe_pending: "919902233445"
+  06_gpay_other_shop: "919880011223"
+  07_gpay_new_customer: "919812300007"
+  08_paytm_old: "919845566778"
+  09_chat_not_payment: "919845566778"
+
+messages:
+  - id: 10_voice_kiran
+    kind: voice
+    sender: "919731122334"        # Kiran's own number
+    file: data/voice/10_voice_kiran.wav
+    shows: voice note in English, matched by name + phone, unverified claim waits for approval
+
+  - id: 11_text_suresh_hinglish
+    kind: text
+    sender: "919900011111"        # a number we don't know
+    text: "Bhaiya Suresh G ka 8000 bhej diya PhonePe se, UTR 739120488899"
+    shows: messy reference "Suresh G" matched to Suresh Gowda, reply in Hinglish
+
+  - id: 12_text_anitha_hindi
+    kind: text
+    sender: "919845566778"        # Anitha's number
+    text: "भैया, मैंने 15000 रुपये भेज दिए हैं। UTR 527719034499 - अनीता"
+    shows: Hindi; held by a rule (she owes ₹0 — advance or mistake?), reply in Hindi
+
+  - id: 13_text_ramesh_unclear
+    kind: text
+    sender: "919880011223"        # Ramesh's number
+    text: "bhaiya payment kar diya hai, check kar lena"
+    shows: unclear — no amount, no UTR; asks instead of guessing, in Hinglish
+
+owner:                # the owner's replies during the demo
+  phone: "919845012345"
+  says:
+    - "waiting"
+    - "ok #1 #2 #3"

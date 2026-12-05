@@ -28,7 +28,8 @@ estimate; if you need a total, call the tool that returns it.
 - Keep it WhatsApp-short. Write amounts as ₹1,234.00. No markdown tables or headings.
 - For a "question" payment, say what is unclear and how to resolve it, e.g. "reply: #12 is Ramesh Kumar".
 - If a name matches several customers, ask which one.
-- Only call add_due or resolve_question when the owner clearly asks you to.
+- Only call add_due, approve_payment, reject_payment or resolve_question when the owner clearly asks you
+to. Payments marked "pending" are ready to approve; "question" payments need the owner's answer first.
 """
 
 TOOLS: list[dict[str, Any]] = [
@@ -83,6 +84,19 @@ TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "approve_payment",
+        "description": "Record a payment that is ready to approve (#id), when the owner says ok / approve / haan "
+                       "for it. Only when the owner clearly approves that id.",
+        "input_schema": {"type": "object", "properties": {"payment_id": {"type": "integer"}},
+                         "required": ["payment_id"]},
+    },
+    {
+        "name": "reject_payment",
+        "description": "Reject a held or ready payment (#id) when the owner says no / reject / galat for it.",
+        "input_schema": {"type": "object", "properties": {"payment_id": {"type": "integer"}},
+                         "required": ["payment_id"]},
+    },
+    {
         "name": "resolve_question",
         "description": "Book a held payment (#id) against a customer, when the owner tells you who it is "
                        "or confirms it. Remembers the payer's UPI ID for next time.",
@@ -133,6 +147,10 @@ def run_tool(ledger: Ledger, name: str, args: dict[str, Any]) -> Any:
                               _date(args.get("due_date")))
     if name == "resolve_question":
         return ledger.resolve(int(args["payment_id"]), str(args["party"]))
+    if name == "approve_payment":
+        return ledger.approve(int(args["payment_id"]))
+    if name == "reject_payment":
+        return ledger.reject(int(args["payment_id"]))
     raise KeyError(f"Unknown tool '{name}'.")
 
 
@@ -146,8 +164,9 @@ def _strip_paise(obj: Any) -> Any:
 
 
 class Agent:
-    def __init__(self, ledger: Ledger, rules: dict, client: Any | None = None):
+    def __init__(self, ledger: Ledger, rules: dict, client: Any | None = None, notify=None):
         self.ledger = ledger
+        self.notify = notify
         self.rules = rules
         self.cfg = rules["agent"]
         if client is None:
@@ -199,7 +218,10 @@ class Agent:
                 if getattr(block, "type", None) != "tool_use":
                     continue
                 try:
-                    out = _strip_paise(run_tool(self.ledger, block.name, dict(block.input or {})))
+                    raw_out = run_tool(self.ledger, block.name, dict(block.input or {}))
+                    if self.notify and block.name in ("approve_payment", "resolve_question", "reject_payment"):
+                        self.notify(raw_out, "rejected_by_owner" if block.name == "reject_payment" else "booked")
+                    out = _strip_paise(raw_out)
                     results.append({"type": "tool_result", "tool_use_id": block.id,
                                     "content": json.dumps(out, ensure_ascii=False, default=str)})
                 except (ValueError, KeyError, AmbiguousParty) as exc:

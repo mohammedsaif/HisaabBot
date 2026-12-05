@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from decimal import Decimal
@@ -52,6 +53,10 @@ class Receipt:
     notes: list[str] = field(default_factory=list)
     text: str = ""
     reason: str = ""  # why it was rejected
+    kind: str = "screenshot"  # screenshot | voice | text
+    lang: str = "en"  # language of the sender's own words (voice/text); screenshots default to en
+    verified: bool = True  # False for voice/text claims: no receipt, owner must check the bank app
+    need_details: bool = False  # claim is missing the amount or UTR: ask the sender
 
     def as_json(self) -> dict[str, Any]:
         d = asdict(self)
@@ -161,6 +166,76 @@ def read_screenshot(
     return r
 
 
+def read_text_message(
+    reader: Reader,
+    text: str,
+    item_id: str,
+    rules: dict,
+    now: datetime | None = None,
+    kind: str = "text",
+) -> Receipt:
+    """A customer's WhatsApp text, or a voice-note transcript, that may claim a payment.
+
+    There is no receipt to check, so a good claim is never auto-booked: it becomes
+    'ready to approve' and the owner confirms it in their bank app first.
+    """
+    from hisaab.lang import detect_lang
+
+    now = now or datetime.now()
+    r = Receipt(id=item_id, kind=kind, text=(text or "").strip(), verified=False)
+    r.lang = detect_lang(r.text)
+    if not r.text:
+        r.status, r.reason = REJECTED, "the message was empty or the voice note had no speech."
+        return r
+
+    try:
+        label, probs = reader.message_type(r.text, item_id)
+    except ReadError as exc:
+        r.notes.append(f"Classifier failed: {exc}")
+        label, probs = "payment_claim", {"payment_claim": 0.0}
+    r.screenshot_type, r.type_score = label, round(probs.get(label, 0.0), 3)
+    claim_words = any(parse._has_word(w, r.text) if w.isascii() else w in r.text for w in rules["claim_words"])
+    if label != "payment_claim" and r.type_score >= rules["thresholds"]["min_type_score"] and not claim_words:
+        r.status, r.reason = REJECTED, "this message doesn't say a payment was made."
+        return r
+
+    try:
+        raw = reader.fields(r.text, item_id)
+    except ReadError as exc:
+        r.notes.append(f"Field extraction failed: {exc}")
+        raw = {}
+    raw = {k: v for k, v in raw.items() if k not in ("paid_to", "payee_upi")}  # a claim names no payee
+    _apply_fields(r, raw)
+    # Live runs: GLiNER2 often gives no payer for Hinglish/Hindi texts. Fill gaps with the
+    # plain-Python claim parser (values come straight from the message text).
+    for key, value in parse.claim_fields(r.text).items():
+        if getattr(r, key, None) is None:
+            before = r.notes[:]
+            _apply_fields(r, {key: value})
+            if getattr(r, key, None) is not None and r.notes == before:
+                r.notes.append(f"{key} taken from the message text ({value}).")
+    r.app = parse.app_of(r.text, rules)
+
+    if parse.status_of(r.text, rules) == "failed":
+        r.questions.append("The sender says the payment is pending or failed.")
+    if r.amount is None:
+        r.questions.append("The message doesn't say how much was paid.")
+        r.need_details = True
+    if r.utr is None:
+        r.questions.append("The message has no UTR / transaction ID.")
+        r.need_details = True
+    if r.paid_at is None:
+        r.paid_at = now
+        r.notes.append("No date in the message; using the time it was received.")
+    elif parse.in_future(r.paid_at, now):
+        r.questions.append(f"The date in the message ({r.paid_at:%d %b %Y}) is in the future.")
+    elif parse.too_old(r.paid_at, now, rules["thresholds"]["max_payment_age_days"]):
+        r.questions.append(f"The message mentions a payment from {r.paid_at:%d %b %Y} — was it already recorded?")
+    r.notes.append(f"{kind.capitalize()} claim, no receipt: confirm it in your bank / UPI app before approving.")
+    r.status = QUESTION if r.questions else BOOKABLE
+    return r
+
+
 def _apply_fields(r: Receipt, raw: dict[str, str]) -> None:
     """Keep a model value only if it is in the OCR text and parses."""
     text = r.text
@@ -252,7 +327,32 @@ class OfflineReader:
 
     def fields(self, text: str, item_id: str) -> dict[str, str]:
         self.calls += 1
-        return parse.regex_fields(text)
+        found = parse.regex_fields(text)
+        for k, v in parse.claim_fields(text).items():
+            found.setdefault(k, v)
+        return found
+
+    def transcribe(self, audio: bytes, fmt: str, item_id: str) -> str:
+        """Offline: the transcript is the .txt sidecar next to the audio file."""
+        self.calls += 1
+        from hisaab.config import DATA
+
+        for sidecar in (Path(item_id).with_suffix(".txt"), DATA / "voice" / f"{Path(item_id).stem}.txt"):
+            if sidecar.exists():
+                return sidecar.read_text(encoding="utf-8").strip()
+        raise ReadError("offline mode can only 'hear' the sample voice notes (needs the .txt transcript)")
+
+    def message_type(self, text: str, item_id: str) -> tuple[str, dict[str, float]]:
+        self.calls += 1
+        claim = any(parse._has_word(w, text) if w.isascii() else w in text for w in self.rules["claim_words"])
+        label = "payment_claim" if claim else "other"
+        return label, {"payment_claim": 0.9 if claim else 0.1, "other": 0.1 if claim else 0.9}
+
+    def guard(self, text: str) -> tuple[bool, str]:
+        """Offline stand-in for the SIE guard: blocks obvious threats only."""
+        self.calls += 1
+        bad = re.search(r"\b(kill|hurt|threat|beat|maar|maarenge|dhamki)\b", text or "", re.I)
+        return (not bad), ("Safety: Unsafe\nCategories: Violent" if bad else "Safety: Safe\nCategories: None")
 
 
 def receipt_json(r: Receipt) -> str:

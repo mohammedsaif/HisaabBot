@@ -44,8 +44,10 @@ def parse_amount(value: Any) -> Decimal | None:
     m = AMOUNT_RE.search(s)
     if m:
         return _to_decimal(m.group(1))
-    if re.fullmatch(r"[0-9][0-9,]*(?:\.[0-9]{1,2})?", s):
-        return _to_decimal(s)
+    # bare, or with a spoken unit after it: "4,800 rupees" (Whisper), "15000 रु" (GLiNER2 on Hindi)
+    m = re.fullmatch(r"([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:rupees?|rupaye|rupaiye|rs\.?|inr|/-|रु\S*|रुपय\S*)?", s, re.I)
+    if m:
+        return _to_decimal(m.group(1))
     return None
 
 
@@ -244,6 +246,42 @@ def is_business(name: str | None, upi: str | None, rules: dict) -> bool:
     if name and any(name_ratio(name, n) >= 0.85 for n in biz["names"]):
         return True
     return False
+
+
+# ── claims in plain words ("Suresh G ka 8000 bhej diya, UTR …") ─────────────
+_CLAIM_AMOUNT_RE = re.compile(r"(?<![\d,.])(\d{1,3}(?:,\d{2,3})+|\d{3,7})(?:\.\d{1,2})?(?![\d,])")
+_NOT_NAMES = {"bhaiya", "bhai", "sir", "anna", "ji", "hello", "hi", "namaste", "payment", "ok", "please",
+              "maine", "humne", "the", "my", "i", "utr", "gpay", "phonepe", "paytm", "upi", "google"}
+_CLAIM_NAME_RES = [
+    re.compile(r"\b(?:this is|i am|i'm|it's|main)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]*\.?)?)"),
+    re.compile(r"\b([A-Z][a-z]+(?:\s+[A-Z][a-z]*\.?)?)\s+(?:here|ka|ki|ke|ji)\b"),
+    re.compile(r"[-–—]\s*([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\s*[.!]?\s*$"),
+    re.compile(r"[-–—]\s*([ऀ-ॿ]+(?:\s+[ऀ-ॿ]+)?)\s*[।.!]?\s*$"),
+]
+
+
+def claim_fields(text: str) -> dict[str, str]:
+    """Offline extraction for a typed or spoken claim. Used only by the offline reader."""
+    out: dict[str, str] = {}
+    m = AMOUNT_RE.search(text or "")
+    if m:
+        out["amount"] = m.group(0).strip()
+    else:
+        nums = [n for n in _CLAIM_AMOUNT_RE.finditer(text or "")]
+        if nums:
+            out["amount"] = nums[0].group(0)
+    utrs = utrs_in_text(text)
+    if utrs:
+        out["utr"] = utrs[0]
+    for pat in _CLAIM_NAME_RES:
+        for nm in pat.finditer(text or ""):
+            name = nm.group(1).strip(" .")
+            if name and name.split()[0].lower() not in _NOT_NAMES:
+                out["paid_by"] = name
+                break
+        if "paid_by" in out:
+            break
+    return out
 
 
 # ── offline fallback extraction ────────────────────────────────────────────

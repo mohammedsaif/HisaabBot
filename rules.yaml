@@ -7,6 +7,19 @@ models:
   ocr: lightonai/LightOnOCR-3-4B
   decide: fastino/GLiNER2.5-Decide
   extract: fastino/gliner2-large-v1
+  speech: openai/whisper-large-v3-turbo   # voice notes (multilingual; parakeet has no Hindi)
+  guard: Qwen/Qwen3Guard-Gen-4B           # checks every outgoing message
+
+approval:
+  required: true          # anything that changes a balance waits for the owner ("ok #3")
+  min_match_confidence: 0.80
+
+message_types:
+  payment_claim: the sender says they have paid, sent or transferred money
+  other: a greeting, question, complaint, order or anything that is not a claim of payment
+
+claim_words: [paid, sent, transferred, transfer, payment, bheja, bhej, bheje, diya, diye, kiya, jama,
+              bhugtan, "भेज", "भेजे", "भेजा", "भुगतान", "जमा", "दिए", "किया"]
 
 agent:
   model: claude-sonnet-5-5

@@ -106,10 +106,12 @@ def read_screenshot(
     status = parse.status_of(r.text, rules)
     confident = r.type_score >= th["min_type_score"]
 
-    if label == "not_payment" and confident:
+    # Status words on a receipt with an amount beat the classifier: a "Payment Pending"
+    # receipt is rejected as pending even if the model leans towards not_payment.
+    rejected = label == "payment_failed" or (status == "failed" and bool(parse.amounts_in_text(r.text)))
+    if not rejected and label == "not_payment" and confident:
         r.status, r.reason = REJECTED, "this is not a payment screenshot."
         return r
-    rejected = label == "payment_failed" or status == "failed"
     if rejected:
         r.reason = "the screenshot says the payment is pending or failed, not successful."
     elif not confident:
@@ -179,7 +181,12 @@ def _apply_fields(r: Receipt, raw: dict[str, str]) -> None:
         if key == "utr":
             r.utr = parse.parse_utr(value)
         elif key in ("payer_upi", "payee_upi"):
-            setattr(r, key, parse.parse_upi(value))
+            upi = parse.parse_upi(value)
+            if upi is None:
+                upi = parse.upi_containing(value, text)  # model pointed at part of it ("@okaxis")
+                if upi:
+                    r.notes.append(f"{key} '{value}' expanded to the full UPI ID on the screenshot ({upi}).")
+            setattr(r, key, upi)
         elif key == "paid_at":
             r.paid_at = parse.parse_datetime(value)
         elif key in ("paid_by", "paid_to"):
@@ -192,6 +199,16 @@ def _apply_fields(r: Receipt, raw: dict[str, str]) -> None:
         if len(found) == 1:
             r.utr = found[0]
             r.notes.append(f"UTR taken from the only 12-digit number on the screenshot ({r.utr}).")
+
+    if r.paid_at is None:
+        # The extractor sometimes skips the date (seen with Paytm's dd/mm/yyyy layout).
+        # Never let a missing date bypass the too-old check: look for a date line ourselves.
+        for line in text.splitlines():
+            found = parse.parse_datetime(line)
+            if found:
+                r.paid_at = found
+                r.notes.append(f"Date read from the screenshot text ('{line.strip()}').")
+                break
 
 
 # ── offline reader: demo and tests run with no API keys ─────────────────────

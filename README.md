@@ -85,16 +85,40 @@ and what came back:
 uv run hisaab demo --trace
 ```
 
+Real output from SIE Serverless (excerpt). Each indented line is one SIE call, printed just before
+the outcome line for that screenshot:
+
 ```
 Reader: Superlinked SIE — OCR lightonai/LightOnOCR-3-4B · classify fastino/GLiNER2.5-Decide · extract fastino/gliner2-large-v1
 
-01_gpay_ramesh           ✅ Recorded ₹4,500.00 from Ramesh Kumar … Balance due: ₹8,200.00.
-    SIE lightonai/LightOnOCR-3-4B      <ms>  <chars>: Google Pay | ₹4,500 | Completed
-    SIE fastino/GLiNER2.5-Decide       <ms>  payment_success 0.9x, …
-    SIE fastino/gliner2-large-v1       <ms>  amount=₹4,500, utr=418203957716, paid_by=…
+    SIE lightonai/LightOnOCR-3-4B      2755 ms  229 chars: Google Pay | ₹4,500 | Completed
+    SIE fastino/GLiNER2.5-Decide        466 ms  payment_success 0.93, not_payment 0.05, payment_failed 0.02
+    SIE fastino/gliner2-large-v1        487 ms  amount=₹4,500, paid_to=SRI LAKSHMI TRADERS, paid_by=Ramesh Kumar (HDFC Bank), payee_upi=@okaxis, payer_upi=...
+01_gpay_ramesh           ✅ Recorded ₹4,500.00 from Ramesh Kumar on 04 Dec 2026 10:42 AM (UTR 418203957716) against Ramesh Kumar. Balance due: ₹8,200.00.
+    SIE lightonai/LightOnOCR-3-4B      1306 ms  214 chars: PhonePe | Payment Pending | Paid to
+    SIE fastino/GLiNER2.5-Decide        416 ms  not_payment 0.55, payment_success 0.30, payment_failed 0.14
+    SIE fastino/gliner2-large-v1        487 ms  amount=₹8,000, paid_to=Sri Lakshmi Traders, paid_by=Suresh Gowda, payee_upi=9845012345@ybl, utr=73912048881...
+05_phonepe_pending       ⛔ Not recorded — the screenshot says the payment is pending or failed, not successful. (₹8,000.00 from Suresh Gowda …)
+    SIE lightonai/LightOnOCR-3-4B      1248 ms  196 chars: Paytm | Payment Successful | ₹6,000
+    SIE fastino/GLiNER2.5-Decide        410 ms  payment_success 0.97, not_payment 0.02, payment_failed 0.01
+    SIE fastino/gliner2-large-v1        457 ms  amount=₹6,000, paid_to=Sri Lakshmi Traders, paid_by=Anitha Rao, payee_upi=srilakshmitraders@okaxis, payer_u...
+08_paytm_old             ❓ Not recorded yet — ₹6,000.00 from Anitha Rao on 26 Sep 2026 11:30 AM (UTR 633087712045). This payment is from 26 Sep 2026, 70 days ago — was it already recorded? (ref #7)
 ```
 
-(The values in angle brackets are placeholders. Replace this block with real output once it has run against SIE.)
+The whole nine-screenshot run takes 26 SIE calls. That's three per screenshot, minus the
+extraction call on the chat, which is rejected first. A warm call takes about 0.4–3 s. The very first
+OCR call after the model has been idle took about 90 s while it started up.
+
+### What the first real run taught us
+
+These three behaviours from the real models are now handled in Python and covered by tests:
+
+- **GLiNER2 skipped the date on Paytm's `dd/mm/yyyy` layout.** HisaabBot fell back to "now", so the
+  70-day-old screenshot passed the too-old check. Python now finds the date line in the OCR text
+  itself when the model gives none.
+- **GLiNER2.5-Decide scored "Payment Pending" as `not_payment` 0.55.** A receipt that shows an amount
+  and says pending or failed is now rejected as pending, whatever the classifier says.
+- **GLiNER2 pointed at only `@okaxis`.** It now expands to the one full UPI ID on the screen that contains it.
 
 ## Checks
 

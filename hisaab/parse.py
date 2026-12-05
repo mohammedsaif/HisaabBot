@@ -111,6 +111,15 @@ def parse_upi(value: Any) -> str | None:
     return m.group(0).lower() if m else None
 
 
+def upi_containing(fragment: Any, text: str) -> str | None:
+    """'@okaxis' -> 'srilakshmitraders@okaxis' if exactly one UPI ID in the text contains it."""
+    frag = re.sub(r"\s+", "", str(fragment or "")).lower()
+    if len(frag) < 3 or "@" not in frag:
+        return None
+    hits = {m.group(0).lower() for m in UPI_RE.finditer(text or "") if frag in m.group(0).lower()}
+    return hits.pop() if len(hits) == 1 else None
+
+
 def clean_name(value: Any) -> str | None:
     """'Ramesh Kumar (HDFC Bank)' -> 'Ramesh Kumar'."""
     if value is None:

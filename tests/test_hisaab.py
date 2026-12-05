@@ -440,3 +440,65 @@ def test_make_agent_picks_fallback_without_key(ledger, rules, monkeypatch):
 
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     assert isinstance(make_agent(ledger, rules), SimpleAgent)
+
+
+# ── regressions from the first real SIE run (OCR text + fields replayed) ────
+class Replay(OfflineReader):
+    """Returns recorded SIE outputs so real-model quirks stay tested offline."""
+
+    def __init__(self, rules, text, label, probs, fields):
+        super().__init__(rules)
+        self._text, self._label, self._probs, self._fields = text, label, probs, fields
+
+    def ocr(self, image, item_id):
+        return self._text
+
+    def screenshot_type(self, text, item_id):
+        return self._label, self._probs
+
+    def fields(self, text, item_id):
+        return dict(self._fields)
+
+
+REAL_PAYTM_OLD = ("Paytm\nPayment Successful\n₹6,000\nTo: Sri Lakshmi Traders\nEmail: srilakshmitraders@okaxis\n"
+                  "From: Anitha Rao\nUPI Ref No: 633087712045\nDate & Time: 26/09/2026 11:30 AM\n"
+                  "Synthetic sample · HisaabBot demo")
+REAL_GPAY = ("Google Pay\n₹4,500\nCompleted\nTo: SRI LAKSHMI TRADERS\nsrilakshmitraders@okaxis\n"
+             "From: Ramesh Kumar (HDFC Bank)\nramesh.k@okhdfcbank\nDate & Time: 04 Dec 2026, 10:42 AM\n"
+             "UPI transaction ID: 418203957716\nSynthetic sample · HisaabBot demo")
+REAL_PENDING = ("PhonePe\nPayment Pending\nPaid to\nSri Lakshmi Traders\n9845012345@ybl\n₹8,000\n"
+                "Debited from: Suresh Gowda\nUTR: 739120488813\nYour bank is processing this payment.\n"
+                "11:10 AM on 05 Dec 2026\nSynthetic sample · HisaabBot demo")
+SUCCESS = {"payment_success": 0.97, "not_payment": 0.02, "payment_failed": 0.01}
+
+
+def test_real_paytm_missing_date_still_caught_as_too_old(rules):
+    fields = {"amount": "₹6,000", "paid_to": "Sri Lakshmi Traders", "paid_by": "Anitha Rao",
+              "payee_upi": "srilakshmitraders@okaxis", "payer_upi": "Anitha Rao", "utr": "633087712045"}
+    r = read_screenshot(Replay(rules, REAL_PAYTM_OLD, "payment_success", SUCCESS, fields), b"", "x", rules, now=NOW)
+    assert r.paid_at == datetime(2026, 9, 26, 11, 30)
+    assert r.status == QUESTION and any("already recorded" in q for q in r.questions)
+
+
+def test_real_gpay_partial_upi_is_expanded(rules):
+    fields = {"amount": "₹4,500", "paid_to": "SRI LAKSHMI TRADERS", "paid_by": "Ramesh Kumar (HDFC Bank)",
+              "payee_upi": "@okaxis", "payer_upi": "ramesh.k@okhdfcbank", "utr": "418203957716",
+              "paid_at": "04 Dec 2026, 10:42 AM"}
+    r = read_screenshot(Replay(rules, REAL_GPAY, "payment_success", SUCCESS, fields), b"", "x", rules, now=NOW)
+    assert r.payee_upi == "srilakshmitraders@okaxis"
+    assert r.status == BOOKABLE
+
+
+def test_real_pending_rejected_as_pending_not_as_chat(rules):
+    probs = {"not_payment": 0.55, "payment_success": 0.31, "payment_failed": 0.14}
+    fields = {"amount": "₹8,000", "paid_by": "Suresh Gowda", "utr": "739120488813"}
+    r = read_screenshot(Replay(rules, REAL_PENDING, "not_payment", probs, fields), b"", "x", rules, now=NOW)
+    assert r.status == REJECTED
+    assert "pending" in r.reason
+    assert r.amount == Decimal("8000.00")
+
+
+def test_upi_containing():
+    assert parse.upi_containing("@okaxis", REAL_GPAY) == "srilakshmitraders@okaxis"
+    assert parse.upi_containing("@ok", REAL_GPAY) is None  # matches two IDs: ambiguous
+    assert parse.upi_containing("Anitha Rao", REAL_GPAY) is None

@@ -42,12 +42,25 @@ def seed(ledger: Ledger, data_dir: Path = DATA) -> tuple[int, int]:
     return len(parties), len(dues)
 
 
-def ingest(ledger: Ledger, reader, rules: dict, files: list[Path], as_json: bool = False) -> list:
+def reader_banner(reader, rules: dict) -> str:
+    m = rules["models"]
+    if isinstance(reader, OfflineReader):
+        return "Reader: OFFLINE stand-in (no SIE calls — for tests and demos without keys)"
+    return (f"Reader: Superlinked SIE — OCR {m['ocr']} · classify {m['decide']} · extract {m['extract']}")
+
+
+def ingest(ledger: Ledger, reader, rules: dict, files: list[Path], as_json: bool = False,
+           trace: bool = False) -> list:
     results = []
     for path in files:
+        seen = len(getattr(reader, "trace", []))
         receipt = read_screenshot(reader, path.read_bytes(), str(path), rules)
         outcome = ledger.record(receipt)
         results.append((path, receipt, outcome))
+        if trace and not as_json:
+            for t in getattr(reader, "trace", [])[seen:]:
+                result = t["result"] if len(t["result"]) <= 110 else t["result"][:107] + "..."
+                print(f"    SIE {t['model']:<28} {t['ms']:>6} ms  {result}")
         if as_json:
             print(json.dumps({"file": path.name, "outcome": outcome.status, "payment_id": outcome.payment_id,
                               "message": outcome.message, "receipt": receipt.as_json()},
@@ -96,10 +109,12 @@ def main(argv: list[str] | None = None) -> int:
     p_ing.add_argument("files", nargs="+", type=Path)
     p_ing.add_argument("--offline", action="store_true", help="no SIE: read the synthetic text instead")
     p_ing.add_argument("--json", action="store_true")
+    p_ing.add_argument("--trace", action="store_true", help="print every SIE call: model, latency, result")
     p_ask = sub.add_parser("ask", help="ask the agent a question about the ledger")
     p_ask.add_argument("question")
     p_demo = sub.add_parser("demo", help="fresh demo.db: seed, make data, ingest all 9 samples")
     p_demo.add_argument("--offline", action="store_true")
+    p_demo.add_argument("--trace", action="store_true", help="print every SIE call: model, latency, result")
     args = ap.parse_args(argv)
 
     rules = load_rules()
@@ -121,7 +136,8 @@ def main(argv: list[str] | None = None) -> int:
         files = make_data(SCREENSHOTS)
         print(f"Made {len(files)} screenshots in {SCREENSHOTS.relative_to(ROOT)}.\n")
         reader = make_reader(rules, args.offline)
-        ingest(ledger, reader, rules, files)
+        print(reader_banner(reader, rules) + "\n")
+        ingest(ledger, reader, rules, files, trace=args.trace)
         print_outstanding(ledger)
         print_waiting(ledger)
         print(f"\n[{type(reader).__name__}: {reader.calls} model calls]", file=sys.stderr)
@@ -136,7 +152,9 @@ def main(argv: list[str] | None = None) -> int:
         print_waiting(ledger)
     elif args.cmd == "ingest":
         reader = make_reader(rules, args.offline)
-        ingest(ledger, reader, rules, args.files, as_json=args.json)
+        if not args.json:
+            print(reader_banner(reader, rules))
+        ingest(ledger, reader, rules, args.files, as_json=args.json, trace=args.trace)
         print(f"[{type(reader).__name__}: {reader.calls} model calls]", file=sys.stderr)
     elif args.cmd == "ask":
         from hisaab.agent import Agent

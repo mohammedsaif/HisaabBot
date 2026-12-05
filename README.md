@@ -63,6 +63,39 @@ an **agent** only when they aren't.
 
 All model names, thresholds and labels are set in [`rules.yaml`](rules.yaml).
 
+## Where SIE is used
+
+Every screenshot makes **three `SIEClient.extract` calls** to SIE Serverless. That is the whole
+"reading" half of the product, and nothing else reads screenshots.
+
+| # | SIE model | Call | Code | What it does |
+|---|---|---|---|---|
+| 1 | `lightonai/LightOnOCR-3-4B` | `extract(model, Item(images=[png]))` | [`SIEReader.ocr`](hisaab/sie.py) | Turns the WhatsApp screenshot into text (markdown, stripped to plain lines) |
+| 2 | `fastino/GLiNER2.5-Decide` | `extract(model, Item(text=…), output_schema={"screenshot_type": {"type": "choice", …}})` | [`SIEReader.screenshot_type`](hisaab/sie.py) | Classifies the text as `payment_success` / `payment_failed` / `not_payment`, with probabilities. Below 0.55 it asks the owner |
+| 3 | `fastino/gliner2-large-v1` | `extract(model, Item(text=…), output_schema={JSON schema of 7 string fields})` | [`SIEReader.fields`](hisaab/sie.py) | Pulls out amount, UTR, payer, payee, both UPI IDs and the date |
+
+The calls are wired together in [`read_screenshot`](hisaab/pipeline.py). The CLI and the WhatsApp webhook
+both use it. `SIEReader` is used whenever `SIE_API_KEY` (or `SIE_BASE_URL`) is set. The `--offline` reader
+is a stand-in for tests and for running without keys, and the demo prints which one is in use.
+
+To see SIE working, run the demo with `--trace`. It prints every SIE call with the model, the latency
+and what came back:
+
+```bash
+uv run hisaab demo --trace
+```
+
+```
+Reader: Superlinked SIE — OCR lightonai/LightOnOCR-3-4B · classify fastino/GLiNER2.5-Decide · extract fastino/gliner2-large-v1
+
+01_gpay_ramesh           ✅ Recorded ₹4,500.00 from Ramesh Kumar … Balance due: ₹8,200.00.
+    SIE lightonai/LightOnOCR-3-4B      <ms>  <chars>: Google Pay | ₹4,500 | Completed
+    SIE fastino/GLiNER2.5-Decide       <ms>  payment_success 0.9x, …
+    SIE fastino/gliner2-large-v1       <ms>  amount=₹4,500, utr=418203957716, paid_by=…
+```
+
+(The values in angle brackets are placeholders. Replace this block with real output once it has run against SIE.)
+
 ## Checks
 
 | Check | If it fails |
@@ -95,7 +128,7 @@ To use the real models, copy `.env.example` to `.env` and fill in the keys:
 
 ```bash
 cp .env.example .env                # SIE_API_KEY, ANTHROPIC_API_KEY
-uv run hisaab demo                  # same 9 screenshots, read by SIE this time
+uv run hisaab demo --trace          # same 9 screenshots, read by SIE, every call printed
 uv run hisaab --db demo.db ask "Ramesh ka kitna baaki hai?"
 uv run hisaab --db demo.db ask "which payments are waiting for me?"
 uv run hisaab --db demo.db ask "#6 is Farhan Sheikh, new customer"
@@ -133,6 +166,14 @@ Waiting for you:
   #6  ₹1,800.00 from Farhan Sheikh: Who is Farhan Sheikh? I don't have them as a customer.
   #7  ₹6,000.00 from Anitha Rao: This payment is from …, 70 days ago — was it already recorded?
 ```
+
+## Demo video checklist
+
+1. `uv run hisaab demo --trace`. The banner says **Superlinked SIE**, and each screenshot shows its three SIE calls.
+2. Show a screenshot next to the SIE output: OCR text, then classifier probabilities, then extracted fields.
+3. Show the checks at work: 05 is rejected as pending, 06 is a payment to another shop, 07 is an unknown payer, 08 is too old.
+4. `uv run hisaab --db demo.db ask "Ramesh ka kitna baaki hai?"`. Claude answers from the ledger.
+5. Optional: forward a screenshot on WhatsApp and show the ✅ reply.
 
 ## WhatsApp setup (Meta Cloud API)
 

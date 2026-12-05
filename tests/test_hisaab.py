@@ -378,3 +378,21 @@ def test_sie_reader_parses_replies(rules):
     assert sie.screenshot_type("t", "x")[0] == "payment_success"
     assert sie.fields("t", "x") == {"amount": "₹4,500"}
     assert sie.calls == 3
+    assert [t["model"] for t in sie.trace] == [rules["models"]["ocr"], rules["models"]["decide"],
+                                               rules["models"]["extract"]]
+    assert sie.trace[1]["result"].startswith("payment_success 0.91")
+    assert sie.trace[2]["result"] == "amount=₹4,500"
+
+
+def test_sie_trace_records_empty_result(rules):
+    from sie_sdk.client.errors import SIEError
+
+    from hisaab.sie import SIEReader
+
+    class Empty:
+        def extract(self, model, items, **kwargs):
+            raise SIEError("Inference completed without a valid conserved billing settlement")
+
+    sie = SIEReader(rules, client=Empty())
+    assert sie.fields("t", "x") == {}
+    assert sie.trace[0]["result"] == "nothing found (empty result)"

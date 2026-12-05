@@ -11,6 +11,7 @@ import io
 import logging
 import os
 import re
+import time
 from typing import Any
 
 from PIL import Image
@@ -83,6 +84,7 @@ class SIEReader:
         self.rules = rules
         self.models = rules["models"]
         self.calls = 0
+        self.trace: list[dict[str, Any]] = []  # one entry per SIE call, for `--trace` / the demo video
         if client is None:
             from sie_sdk import SIEClient
 
@@ -97,16 +99,26 @@ class SIEReader:
         from sie_sdk.client.errors import SIEError
 
         self.calls += 1
+        entry: dict[str, Any] = {"model": model, "item": item.get("id"), "ms": 0, "result": ""}
+        self.trace.append(entry)
+        started = time.perf_counter()
         try:
             reply = self.client.extract(model, item, provision_timeout_s=300, **kwargs)
         except SIEError as exc:
+            entry["ms"] = round((time.perf_counter() - started) * 1000)
             if EMPTY_RESULT_MARKER in str(exc):
+                entry["result"] = "nothing found (empty result)"
                 return dict(EMPTY_REPLY)
+            entry["result"] = f"error: {exc}"
             raise ReadError(f"{model} failed: {exc}") from exc
         except Exception as exc:  # network etc. - never crash the webhook
+            entry["ms"] = round((time.perf_counter() - started) * 1000)
             if EMPTY_RESULT_MARKER in str(exc):
+                entry["result"] = "nothing found (empty result)"
                 return dict(EMPTY_REPLY)
+            entry["result"] = f"error: {exc}"
             raise ReadError(f"{model} failed: {exc}") from exc
+        entry["ms"] = round((time.perf_counter() - started) * 1000)
         reply = to_plain(reply)
         if isinstance(reply, list):
             reply = reply[0] if reply else dict(EMPTY_REPLY)
@@ -117,11 +129,16 @@ class SIEReader:
 
         png = prepare_image(image, self.rules["thresholds"]["max_image_edge_px"])
         reply = self._extract(self.models["ocr"], Item(id=f"ocr/{item_id}", images=[png]))
-        for ent in reply.get("entities") or []:
-            if ent.get("label") == "markdown" and ent.get("text"):
-                return strip_markdown(ent["text"])
-        texts = [e.get("text", "") for e in reply.get("entities") or [] if e.get("text")]
-        return strip_markdown("\n".join(texts))
+        entities = reply.get("entities") or []
+        markdown = [e["text"] for e in entities if e.get("label") == "markdown" and e.get("text")]
+        raw = markdown[0] if markdown else "\n".join(e["text"] for e in entities if e.get("text"))
+        text = strip_markdown(raw)
+        self._note(f"{len(text)} chars: " + " | ".join(text.splitlines()[:3]))
+        return text
+
+    def _note(self, result: str) -> None:
+        if self.trace and not self.trace[-1]["result"]:
+            self.trace[-1]["result"] = result
 
     def screenshot_type(self, text: str, item_id: str) -> tuple[str, dict[str, float]]:
         from sie_sdk.types import Item
@@ -145,6 +162,7 @@ class SIEReader:
         if set(probs) != set(labels):
             raise ReadError(f"classifier returned unexpected labels: {sorted(probs)}")
         best = max(probs, key=probs.get)
+        self._note(", ".join(f"{k} {v:.2f}" for k, v in sorted(probs.items(), key=lambda kv: -kv[1])))
         return best, probs
 
     def fields(self, text: str, item_id: str) -> dict[str, str]:
@@ -163,7 +181,9 @@ class SIEReader:
             options={"overflow_policy": "error"},
         )
         data = reply.get("data") or {}
-        return {k: str(v) for k, v in data.items() if k in self.rules["fields"] and v not in (None, "")}
+        out = {k: str(v) for k, v in data.items() if k in self.rules["fields"] and v not in (None, "")}
+        self._note(", ".join(f"{k}={v}" for k, v in out.items()) or "no fields")
+        return out
 
 
 def sie_configured() -> bool:

@@ -13,6 +13,8 @@ Superlinked has permission to republish this project as an example.
 
 **Demo video (4½ min, a real run on Superlinked SIE):** https://youtu.be/9YxNwReqY38
 
+**Pitch deck (10 slides):** [docs/HisaabBot_pitch.pptx](docs/HisaabBot_pitch.pptx)
+
 ## The problem
 
 Small businesses in India get paid over UPI. Customers send GPay / PhonePe / Paytm screenshots on

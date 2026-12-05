@@ -396,3 +396,47 @@ def test_sie_trace_records_empty_result(rules):
     sie = SIEReader(rules, client=Empty())
     assert sie.fields("t", "x") == {}
     assert sie.trace[0]["result"] == "nothing found (empty result)"
+
+
+# ── free keyword fallback (no Anthropic key) ────────────────────────────────
+@pytest.fixture
+def demo_ledger(ledger, shots, reader, rules):
+    for name in sorted(shots):
+        ledger.record(read(name, shots, reader, rules))
+    return ledger
+
+
+def test_simple_balance_and_first_name(demo_ledger):
+    from hisaab.simple import SimpleAgent
+
+    bot = SimpleAgent(demo_ledger)
+    assert "Balance due: ₹8,200.00" in bot.ask("Ramesh ka kitna baaki hai?")
+    out = bot.ask("sabka baaki?")
+    assert "Ramesh Kumar: ₹8,200.00" in out and "Total: ₹21,000.00" in out
+
+
+def test_simple_waiting_and_resolve(demo_ledger):
+    from hisaab.simple import SimpleAgent
+
+    bot = SimpleAgent(demo_ledger)
+    waiting = bot.ask("which payments are waiting for me?")
+    assert "#5" in waiting and "#6" in waiting and "#7" in waiting
+    assert "recorded against Farhan Sheikh" in bot.ask("#6 is Farhan Sheikh")
+    assert "#6" not in bot.ask("waiting")
+
+
+def test_simple_add_due_utr_and_unknown(demo_ledger):
+    from hisaab.simple import SimpleAgent
+
+    bot = SimpleAgent(demo_ledger)
+    assert "Balance due: ₹13,200.00" in bot.ask("add 5000 for Ramesh INV-1080")
+    assert "418203957716" in bot.ask("UTR 418203957716")
+    assert "No customer called" in bot.ask("Zubair ka baaki")
+    assert "I can help with" in bot.ask("help")
+
+
+def test_make_agent_picks_fallback_without_key(ledger, rules, monkeypatch):
+    from hisaab.simple import SimpleAgent, make_agent
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    assert isinstance(make_agent(ledger, rules), SimpleAgent)

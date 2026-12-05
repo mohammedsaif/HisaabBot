@@ -74,9 +74,11 @@ def reader():
 
 def agent():
     if "agent" not in _state:
-        from hisaab.agent import Agent
+        from hisaab.simple import SimpleAgent, make_agent
 
-        _state["agent"] = Agent(ledger(), rules())
+        _state["agent"] = make_agent(ledger(), rules())
+        if isinstance(_state["agent"], SimpleAgent):
+            log.warning("ANTHROPIC_API_KEY not set: owner questions use the free keyword helper.")
     return _state["agent"]
 
 

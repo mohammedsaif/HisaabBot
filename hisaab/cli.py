@@ -157,9 +157,12 @@ def main(argv: list[str] | None = None) -> int:
         ingest(ledger, reader, rules, args.files, as_json=args.json, trace=args.trace)
         print(f"[{type(reader).__name__}: {reader.calls} model calls]", file=sys.stderr)
     elif args.cmd == "ask":
-        from hisaab.agent import Agent
+        from hisaab.simple import make_agent
 
-        print(Agent(ledger, rules).ask(args.question, user="cli"))
+        bot = make_agent(ledger, rules)
+        if getattr(bot, "uses_model", True) is False:
+            print("(No ANTHROPIC_API_KEY: using the free keyword helper, no AI model.)", file=sys.stderr)
+        print(bot.ask(args.question, user="cli"))
     return 0
 
 

@@ -59,7 +59,7 @@ an **agent** only when they aren't.
 | Screenshot → text | `lightonai/LightOnOCR-3-4B` | Superlinked SIE | Small, fast OCR that handles phone screenshots |
 | Payment type | `fastino/GLiNER2.5-Decide` | Superlinked SIE | Zero-shot classification with probabilities, so it can tell when it is unsure |
 | Field extraction | `fastino/gliner2-large-v1` | Superlinked SIE | Schema-driven extraction of amount, UTR, names, UPI IDs and date |
-| Owner Q&A | `claude-sonnet-5-5` | Anthropic API | Multilingual tool-use agent over the ledger |
+| Owner Q&A | `claude-sonnet-5-5` | Anthropic API (optional) | Multilingual tool-use agent over the ledger. Without `ANTHROPIC_API_KEY`, a free keyword helper ([`hisaab/simple.py`](hisaab/simple.py)) answers instead |
 
 All model names, thresholds and labels are set in [`rules.yaml`](rules.yaml).
 
@@ -124,7 +124,10 @@ uv run --group dev pytest -q        # all tests run offline
 `--offline` replaces SIE with a stand-in reader. It reads the text that is embedded in each synthetic
 screenshot and uses regex for the fields, so the whole flow runs without any keys.
 
-To use the real models, copy `.env.example` to `.env` and fill in the keys:
+To use the real models, copy `.env.example` to `.env` and fill in the keys. Only `SIE_API_KEY` is
+needed for screenshot reading. `ANTHROPIC_API_KEY` is optional. Without it, owner questions go to a free
+keyword helper that understands `baaki`, a customer's name, `waiting`, `aaj`/`today`, a UTR,
+`#6 is Farhan Sheikh` and `add 5000 for Ramesh INV-1080`.
 
 ```bash
 cp .env.example .env                # SIE_API_KEY, ANTHROPIC_API_KEY

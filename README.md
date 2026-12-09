@@ -11,7 +11,11 @@ Built for the **Infer-a-Thon** (Geek Room × Superlinked), Track 1: *Agentic Bus
 
 Superlinked has permission to republish this project as an example.
 
-**Demo video (4½ min, a real run on Superlinked SIE):** https://youtu.be/9YxNwReqY38
+**Demo video (2:47, replay of a real Superlinked SIE run):** https://youtu.be/UUU9qLl1e-8
+
+**Full terminal trace of that run (4½ min):** https://youtu.be/9YxNwReqY38
+
+**Showcase console:** [`console/`](console/) replays the run step by step: every SIE call, check, reply and guard verdict, from `demo_output.json`. Run `python -m http.server` inside `console/` and open `localhost:8000`.
 
 **Pitch deck (10 slides):** [docs/HisaabBot_pitch.pptx](docs/HisaabBot_pitch.pptx)
 

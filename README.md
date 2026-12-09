@@ -11,7 +11,7 @@ Built for the **Infer-a-Thon** (Geek Room × Superlinked), Track 1: *Agentic Bus
 
 Superlinked has permission to republish this project as an example.
 
-**Demo video (2:47, replay of a real Superlinked SIE run):** https://youtu.be/UUU9qLl1e-8
+**Demo video (3:50, with voiceover; replay of a real Superlinked SIE run):** https://youtu.be/JHPD6BDitnA
 
 **Full terminal trace of that run (4½ min):** https://youtu.be/9YxNwReqY38
 

@@ -304,14 +304,20 @@ function afterHTML(e){
 
 /* ---------- one event ---------- */
 window.__marks = [];
+// In video mode each scene stays up at least as long as its voiceover (narrate.py writes the lengths).
+function narrOffset(e){ return e.kind==="voice" ? (R.voice_note_seconds||0) + 0.8 : 0.4; }
+function effDwell(e){
+  const n = VIDEO && R.narration && R.narration[e.id] ? R.narration[e.id].seconds : 0;
+  return n ? Math.max(e.dwell, narrOffset(e) + n + 0.6) : e.dwell;
+}
 async function play(i){
   const t = ++token; idx = i;
-  window.__marks.push({id: R.events[i].id, t: performance.now()});
   const e = R.events[i];
+  window.__marks.push({id: e.id, t: performance.now(), offset: narrOffset(e), voice: e.kind==="voice"});
   document.querySelectorAll("#progress i").forEach((el,k)=> el.classList.toggle("on", k<=i));
   $("#caption").textContent = e.caption;
   $("#steps").innerHTML = ""; $("#after").innerHTML = ""; stepNo = 0;
-  const unit = (e.dwell*1000) / (e.steps.length + 4);
+  const unit = (effDwell(e)*1000) / (e.steps.length + 4);
   const ok = () => t===token;
 
   if(e.kind==="owner"){
@@ -396,12 +402,16 @@ async function runFrom(i){
   $("#c-calls").textContent = calls; $("#c-guard").textContent = guards; renderKhata();
   const t0 = token + 1;
   for(let k=i;k<R.events.length;k++){
+    const started = performance.now();
     await play(k); if(token !== t0 + (k-i)) return;
+    // never cut a scene's voiceover short: hold until its full length has passed
+    const left = started + effDwell(R.events[k])*1000 - performance.now();
+    if(VIDEO && left > 0){ await sleep(left); if(token !== t0 + (k-i)) return; }
     await sleep(900); await waitPlay(token);
     if(token !== t0 + (k-i)) return;
   }
   await sleep(1500);
-  if(token === t0 + R.events.length - 1 - i) $("#outro").classList.remove("hide");
+  if(token === t0 + R.events.length - 1 - i){ $("#outro").classList.remove("hide"); window.__marks.push({id:"outro", t: performance.now(), offset: 0.6}); }
 }
 async function boot(){
   R = await (await fetch("replay.json")).json();
@@ -418,7 +428,9 @@ async function boot(){
   $("#progress").innerHTML = R.events.map(()=>"<i></i>").join("");
   fit(); reset();
   await document.fonts.ready;
-  await sleep(VIDEO ? 7000 : 4500);
+  window.__marks.push({id:"intro", t: performance.now(), offset: 0.6});
+  const introN = VIDEO && R.narration?.intro ? R.narration.intro.seconds*1000 + 1600 : 0;
+  await sleep(VIDEO ? Math.max(7000, introN) : 4500);
   $("#intro").classList.add("hide");
   await sleep(700);
   runFrom(0);

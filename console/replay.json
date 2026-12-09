@@ -1430,5 +1430,76 @@
     }
    ]
   }
- ]
+ ],
+ "narration": {
+  "intro": {
+   "file": "assets/narration/intro.wav",
+   "seconds": 12.39
+  },
+  "01_gpay_ramesh": {
+   "file": "assets/narration/01_gpay_ramesh.wav",
+   "seconds": 20.1
+  },
+  "02_phonepe_anitha": {
+   "file": "assets/narration/02_phonepe_anitha.wav",
+   "seconds": 5.25
+  },
+  "03_paytm_kiran": {
+   "file": "assets/narration/03_paytm_kiran.wav",
+   "seconds": 4.59
+  },
+  "04_gpay_ramesh_again": {
+   "file": "assets/narration/04_gpay_ramesh_again.wav",
+   "seconds": 5.5
+  },
+  "05_phonepe_pending": {
+   "file": "assets/narration/05_phonepe_pending.wav",
+   "seconds": 7.13
+  },
+  "06_gpay_other_shop": {
+   "file": "assets/narration/06_gpay_other_shop.wav",
+   "seconds": 6.27
+  },
+  "07_gpay_new_customer": {
+   "file": "assets/narration/07_gpay_new_customer.wav",
+   "seconds": 3.56
+  },
+  "08_paytm_old": {
+   "file": "assets/narration/08_paytm_old.wav",
+   "seconds": 6.02
+  },
+  "09_chat_not_payment": {
+   "file": "assets/narration/09_chat_not_payment.wav",
+   "seconds": 5.4
+  },
+  "10_voice_kiran": {
+   "file": "assets/narration/10_voice_kiran.wav",
+   "seconds": 9.77
+  },
+  "11_text_suresh_hinglish": {
+   "file": "assets/narration/11_text_suresh_hinglish.wav",
+   "seconds": 5.01
+  },
+  "12_text_anitha_hindi": {
+   "file": "assets/narration/12_text_anitha_hindi.wav",
+   "seconds": 9.66
+  },
+  "13_text_ramesh_unclear": {
+   "file": "assets/narration/13_text_ramesh_unclear.wav",
+   "seconds": 5.78
+  },
+  "owner: waiting": {
+   "file": "assets/narration/owner_waiting.wav",
+   "seconds": 4.84
+  },
+  "owner: ok #1 #2 #3": {
+   "file": "assets/narration/owner_ok123.wav",
+   "seconds": 12.03
+  },
+  "outro": {
+   "file": "assets/narration/outro.wav",
+   "seconds": 10.75
+  }
+ },
+ "voice_note_seconds": 16.59
 }

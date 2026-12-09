@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HisaabBot — replay of a real run on Superlinked SIE</title>
+<style>
+@font-face{font-family:"Bricolage";src:url(fonts/bricolage-grotesque-latin-600-normal.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Bricolage";src:url(fonts/bricolage-grotesque-latin-800-normal.woff2) format("woff2");font-weight:800}
+@font-face{font-family:"Instrument";src:url(fonts/instrument-sans-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Instrument";src:url(fonts/instrument-sans-latin-500-normal.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Instrument";src:url(fonts/instrument-sans-latin-600-normal.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Deva";src:url(fonts/noto-sans-devanagari-devanagari-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Deva";src:url(fonts/noto-sans-devanagari-devanagari-600-normal.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Tiro";src:url(fonts/tiro-devanagari-hindi-devanagari-400-normal.woff2) format("woff2")}
+:root{
+  --paper:#EEF1EC; --sheet:#FFFFFF; --ink:#1B2550; --ink-2:#4B5578; --ink-3:#8089A6;
+  --rule:#D4DAD6; --rule-2:#E5E9E6;
+  --red:#A4161A; --red-bg:#FBECEC; --leaf:#17784A; --leaf-bg:#E3F2EA;
+  --sie:#E0A100; --sie-bg:#FFF3CF; --sie-ink:#664700;
+  --bubble-in:#FFFFFF; --bubble-out:#DCE4F8; --chat:#E4E8E1;
+  --display:"Bricolage", system-ui, sans-serif;
+  --body:"Instrument","Deva", system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#C9CFC8;overflow:hidden}
+body{font:16px/1.5 var(--body);color:var(--ink);font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sie);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* fixed 1920×1080 stage, scaled to the window */
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;background:var(--paper);transform-origin:0 0;display:grid;grid-template-rows:88px 1fr 112px}
+
+header{display:flex;align-items:center;gap:26px;padding:0 36px;background:var(--sheet);border-bottom:1px solid var(--rule)}
+.mark{display:flex;align-items:baseline;gap:14px}
+.mark .deva{font:400 40px/1 "Tiro",serif;color:var(--red)}
+.mark b{font:800 28px/1 var(--display);letter-spacing:-.01em}
+.mark span{color:var(--ink-2);font-size:17px}
+.badge{display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:var(--sie-bg);color:var(--sie-ink);border:1.5px solid var(--sie);font-weight:500;font-size:16px}
+.badge i{width:10px;height:10px;border-radius:50%;background:var(--sie);box-shadow:0 0 0 4px rgba(224,161,0,.25)}
+.counters{margin-left:auto;display:flex;gap:28px}
+.counter b{display:block;font:800 30px/1 var(--display)}
+.counter small{color:var(--ink-2);font-size:14px}
+.counter b em{font-style:normal;color:var(--ink-3);font-weight:600;font-size:20px}
+
+main{display:grid;grid-template-columns:470px minmax(0,1fr) 520px;gap:28px;padding:26px 36px 18px;min-height:0}
+h2{font:600 19px/1.2 var(--display);margin:0 0 10px;display:flex;align-items:center;gap:10px}
+h2 small{font:400 14px var(--body);color:var(--ink-2)}
+
+/* phones */
+.phone{background:var(--chat);border:9px solid var(--ink);border-radius:30px;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.phone .top{background:var(--ink);color:#fff;padding:10px 16px 12px;display:flex;align-items:center;gap:12px}
+.avatar{width:38px;height:38px;border-radius:50%;background:#3B4675;display:grid;place-items:center;font-weight:600;font-size:15px;flex:none}
+.top .who b{display:block;font-weight:600;font-size:16px}
+.top .who small{opacity:.75;font-size:13px}
+.chat{flex:1;overflow:hidden;padding:14px 12px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
+.b{max-width:86%;padding:9px 12px;border-radius:14px;font-size:15.5px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word;background:var(--bubble-in);align-self:flex-start;border-top-left-radius:4px;animation:pop .35s ease-out both}
+.b.out{align-self:flex-end;background:var(--bubble-out);border-top-left-radius:14px;border-top-right-radius:4px}
+.b img{display:block;width:200px;height:300px;object-fit:cover;object-position:top;border-radius:9px;margin:-3px -4px 4px}
+.b .meta{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.pill{font-size:12px;line-height:1;padding:4px 7px;border-radius:999px;background:#EEF0F5;color:var(--ink-2);white-space:nowrap}
+.pill.guard{background:var(--sie-bg);color:var(--sie-ink)}
+.pill.lang{background:#E8ECFA;color:var(--ink)}
+.voice{display:flex;align-items:center;gap:10px;min-width:250px}
+.voice .play{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:13px;flex:none}
+.wave{display:flex;align-items:center;gap:2px;height:30px}
+.wave span{width:3px;border-radius:2px;background:var(--ink-3)}
+.voice.playing .wave span{background:var(--ink);animation:wv .9s ease-in-out infinite alternate}
+@keyframes wv{from{transform:scaleY(.4)}to{transform:scaleY(1)}}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.sysnote{align-self:center;background:#FFF8E1;color:#6B5200;font-size:13px;padding:4px 10px;border-radius:8px}
+
+/* centre: inside HisaabBot */
+.inside{background:var(--sheet);border:1px solid var(--rule);border-radius:16px;padding:22px 26px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.evhead{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.evhead .kind{font-size:14px;padding:5px 10px;border-radius:8px;background:var(--paper);color:var(--ink-2)}
+.evhead h3{font:600 25px/1.2 var(--display);margin:0}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.step{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 14px;padding:12px 16px;border-radius:12px;border:1.5px solid var(--sie);background:#FFFBEE;animation:pop .35s ease-out both}
+.step.guard{border-color:var(--rule);background:var(--sheet);padding:8px 16px;align-items:center}
+.step.guard .n{grid-row:auto;width:26px;height:26px;font-size:13px}
+.step.guard .t b{font-size:15.5px}
+.step.guard .t .verdict-safe{font-size:14.5px}
+.step .n{width:30px;height:30px;border-radius:50%;background:var(--sie);color:#3A2900;display:grid;place-items:center;font-weight:600;font-size:14px;grid-row:span 2}
+.step.guard .n{background:var(--ink);color:#fff}
+.step .t{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.step .t b{font-weight:600;font-size:17px}
+.step .t code{font:500 14px var(--body);color:var(--sie-ink);background:var(--sie-bg);padding:2px 8px;border-radius:6px}
+.step.guard .t code{color:var(--ink-2);background:var(--paper)}
+.step .o{font-size:15px;color:var(--ink-2)}
+.ocr{white-space:pre-wrap;font-size:14.5px;line-height:1.55;color:var(--ink);max-height:118px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 78%,transparent)}
+.prob{display:flex;align-items:center;gap:10px}
+.prob .bar{flex:0 0 220px;height:10px;border-radius:5px;background:var(--rule-2);overflow:hidden}
+.prob .bar i{display:block;height:100%;background:var(--sie);width:0;transition:width .7s ease-out}
+.fields{display:flex;flex-wrap:wrap;gap:6px}
+.fields span{font-size:14px;padding:3px 9px;border-radius:7px;background:var(--sie-bg);color:var(--sie-ink)}
+.fields span u{text-decoration:none;opacity:.7;margin-right:5px}
+.verdict-safe{color:var(--leaf);font-weight:600}
+.after{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;animation:pop .35s ease-out both}
+.after h4{font:600 15px var(--body);margin:0 0 8px;color:var(--ink-2)}
+.checks{list-style:none;margin:0;padding:0;font-size:14.5px}
+.checks li{display:grid;grid-template-columns:20px 1fr;gap:8px;padding:5px 0;border-bottom:1px dashed var(--rule-2)}
+.checks li::before{content:"✓";color:var(--leaf);font-weight:700}
+.checks li.q::before{content:"?";color:var(--red)}
+.stamp{display:inline-block;font:600 17px/1 var(--display);padding:9px 14px;border-radius:8px;border:2px solid currentColor;transform:rotate(-1.5deg);margin-bottom:10px}
+.stamp.pending{color:var(--ink);background:#EEF1FB}
+.stamp.question{color:var(--red);background:var(--red-bg)}
+.stamp.rejected,.stamp.duplicate{color:var(--ink-2);background:var(--paper)}
+.stamp.done{color:var(--leaf);background:var(--leaf-bg)}
+.match{font-size:15px}
+.match b{font-weight:600}
+.conf{display:inline-block;margin-left:6px;font-size:13px;padding:2px 8px;border-radius:999px;background:var(--leaf-bg);color:var(--leaf);font-weight:600}
+.conf.low{background:var(--sie-bg);color:var(--sie-ink)}
+
+/* right column */
+.right{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:18px;min-height:0}
+.owner .chat{justify-content:flex-end}
+.owner .b{font-size:14.5px}
+.khata{background:var(--sheet);border:1px solid var(--rule);border-radius:16px;overflow:hidden}
+.khata .head{background:var(--red);color:#fff;padding:12px 18px;display:flex;align-items:baseline;gap:12px}
+.khata .head .deva{font:400 24px/1 "Tiro",serif}
+.khata .head b{font:600 18px var(--display)}
+.khata .head small{margin-left:auto;opacity:.85;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+th{font:500 13px var(--body);color:var(--ink-3);text-align:right;padding:10px 18px 6px}
+td{padding:7px 18px;text-align:right;border-top:1px solid var(--rule-2);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td.due{color:var(--red);font-weight:600}
+td.clear{color:var(--leaf);font-weight:600}
+td .wait{display:block;font-size:12.5px;color:var(--sie-ink);font-weight:500}
+tr.flash td{animation:flash 2s ease-out}
+@keyframes flash{from{background:var(--leaf-bg)}to{background:transparent}}
+
+/* caption bar */
+footer{background:var(--ink);color:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:28px;padding:0 36px;position:relative}
+#caption{font:500 24px/1.35 var(--body);max-width:1500px}
+.progress{position:absolute;left:0;right:0;top:0;height:5px;display:flex;gap:3px;padding:0}
+.progress i{flex:1;background:rgba(255,255,255,.16)}
+.progress i.on{background:var(--sie)}
+.ctrls{display:flex;gap:8px}
+.ctrls button{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:8px 14px;font-size:15px}
+.video .ctrls{display:none}
+
+/* title cards */
+.card{position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;justify-content:center;padding:0 160px;z-index:5;transition:opacity .6s}
+.card.hide{opacity:0;pointer-events:none}
+.card .deva{font:400 120px/1 "Tiro",serif;color:var(--red);margin-bottom:10px}
+.card h1{font:800 104px/1 var(--display);letter-spacing:-.025em;margin:0 0 18px}
+.card p.lead{font:500 38px/1.3 var(--body);margin:0 0 34px;max-width:1300px}
+.card .facts{display:flex;gap:16px;flex-wrap:wrap}
+.card .facts span{font-size:21px;padding:10px 16px;border-radius:10px;background:var(--sheet);border:1px solid var(--rule)}
+.card .facts span.sie{background:var(--sie-bg);border-color:var(--sie);color:var(--sie-ink)}
+.card .small{margin-top:30px;color:var(--ink-2);font-size:20px;max-width:1300px}
+.models{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin:10px 0 30px}
+.models div{background:var(--sheet);border:1.5px solid var(--sie);border-radius:14px;padding:18px}
+.models b{display:block;font:600 22px var(--display);margin-bottom:6px}
+.models code{font:500 15px var(--body);color:var(--sie-ink)}
+.big3{display:flex;gap:60px;margin:0 0 30px}
+.big3 b{display:block;font:800 88px/1 var(--display)}
+.big3 small{font-size:22px;color:var(--ink-2)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage" aria-live="polite">
+  <header>
+    <div class="mark"><span class="deva" aria-hidden="true">हिसाब</span><b>HisaabBot</b><span id="biz"></span></div>
+    <div class="badge"><i></i><span id="badge">Replay of a real run on Superlinked SIE</span></div>
+    <div class="counters">
+      <div class="counter"><b><span id="c-calls">0</span> <em>/ <span id="c-calls-t"></span></em></b><small>SIE model calls</small></div>
+      <div class="counter"><b><span id="c-guard">0</span> <em>/ <span id="c-guard-t"></span></em></b><small>replies checked by Qwen3Guard</small></div>
+      <div class="counter"><b id="c-block">0</b><small>blocked</small></div>
+    </div>
+  </header>
+
+  <main>
+    <section style="display:flex;flex-direction:column;min-height:0">
+      <h2>Customer's WhatsApp <small id="cust-sub"></small></h2>
+      <div class="phone" style="flex:1">
+        <div class="top"><div class="avatar" id="cust-av">–</div><div class="who"><b id="cust-name">Customer</b><small id="cust-num"></small></div></div>
+        <div class="chat" id="cust-chat"></div>
+      </div>
+    </section>
+
+    <section class="inside" aria-label="Inside HisaabBot">
+      <h2>Inside HisaabBot <small>open models on Superlinked SIE, then plain Python</small></h2>
+      <div class="evhead"><span class="kind" id="ev-kind">–</span><h3 id="ev-title">Waiting for the first message</h3></div>
+      <ol class="steps" id="steps"></ol>
+      <div id="after"></div>
+    </section>
+
+    <section class="right">
+      <div style="display:flex;flex-direction:column;min-height:0">
+        <h2>Owner's WhatsApp <small>nothing moves money without the owner</small></h2>
+        <div class="phone owner" style="flex:1">
+          <div class="top"><div class="avatar">SL</div><div class="who"><b>HisaabBot → owner</b><small id="owner-num"></small></div></div>
+          <div class="chat" id="owner-chat"></div>
+        </div>
+      </div>
+      <div class="khata">
+        <div class="head"><span class="deva" aria-hidden="true">खाता</span><b>Khata</b><small id="k-total"></small></div>
+        <table><thead><tr><th>Customer</th><th>Due</th></tr></thead><tbody id="k-rows"></tbody></table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="progress" id="progress"></div>
+    <div id="caption"></div>
+    <div class="ctrls"><button id="prev" aria-label="Previous message">Back</button><button id="play">Pause</button><button id="next" aria-label="Next message">Next</button></div>
+  </footer>
+
+  <div class="card" id="intro">
+    <div class="deva" aria-hidden="true">हिसाब</div>
+    <h1>HisaabBot</h1>
+    <p class="lead">Forward the UPI screenshot on WhatsApp. The agent keeps the hisaab, and nothing moves money without the owner.</p>
+    <div class="facts">
+      <span>Infer-a-Thon · Track 1: Agentic Businesses in India</span>
+      <span class="sie" id="intro-run"></span>
+    </div>
+    <p class="small">Everything on the next screens is a replay of that run's recorded output: what each SIE model returned, every check, every reply and every guard verdict. Nothing is mocked.</p>
+  </div>
+
+  <div class="card hide" id="outro">
+    <h1 style="font-size:76px;margin-bottom:44px">Workflow where the steps are known.<br>Agent where they aren't.</h1>
+    <div class="big3">
+      <div><b id="o-calls"></b><small>SIE model calls in this run</small></div>
+      <div><b id="o-msgs"></b><small>replies, each checked by Qwen3Guard</small></div>
+      <div><b id="o-block"></b><small>blocked or unsafe</small></div>
+    </div>
+    <div class="models" id="o-models"></div>
+    <p class="small">Screenshots, voice notes and texts in English, Hindi and Hinglish are read by open models on Superlinked SIE. Python checks every value against the original text, matches the customer with a confidence score, and holds anything doubtful for the owner. Owner questions go to an agent that can only answer from the ledger.</p>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const P = new URLSearchParams(location.search);
+const VIDEO = P.has("video");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const rupee = p => "₹" + (p/100).toLocaleString("en-IN", {minimumFractionDigits:0, maximumFractionDigits:2});
+let R, idx = -1, paused = false, token = 0, calls = 0, guards = 0;
+const balances = {}, waiting = {};
+
+function fit(){ const s = Math.min(innerWidth/1920, innerHeight/1080); const st = $("#stage"); st.style.transform = `scale(${s})`; st.style.left = `${(innerWidth-1920*s)/2}px`; st.style.top = `${(innerHeight-1080*s)/2}px`; }
+addEventListener("resize", fit);
+const sleep = ms => new Promise(r => setTimeout(r, reduce && !VIDEO ? Math.min(ms, 150) : ms));
+async function waitPlay(t){ while(paused && t===token) await sleep(100); }
+function fmtPhone(p){ return p ? "+" + p.replace(/^(\d{2})(\d{5})(\d{5})$/,"$1 $2 $3") : ""; }
+function initials(n){ return (n||"?").split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase(); }
+
+/* ---------- khata ---------- */
+function renderKhata(flash=[]){
+  const rows = Object.entries(balances).sort((a,b)=>b[1]-a[1]);
+  $("#k-rows").innerHTML = rows.map(([p,v]) => `<tr class="${flash.includes(p)?"flash":""}"><td>${esc(p)}</td><td class="${v>0?"due":"clear"}">${rupee(v)}${waiting[p]?`<span class="wait">${rupee(waiting[p])} waiting for the owner's OK</span>`:""}</td></tr>`).join("");
+  $("#k-total").textContent = "Total due " + rupee(rows.reduce((a,[,v])=>a+Math.max(v,0),0));
+}
+
+/* ---------- chat ---------- */
+function bubble(box, html, out=false){
+  const el = document.createElement("div");
+  el.className = "b" + (out?" out":""); el.innerHTML = html;
+  box.appendChild(el);
+  while(box.children.length > 7) box.removeChild(box.firstChild);
+  return el;
+}
+function guardWord(v){ const m = /Safety:\s*(\w+)/.exec(v||""), c = /Categories:\s*([^\n]+)/.exec(v||""); const cat = c && c[1].trim() !== "None" ? ` (${c[1].trim()})` : ""; return (m ? m[1] : "checked") + cat; }
+function metaPills(r){ return `<div class="meta"><span class="pill lang">${esc(r.language)}</span><span class="pill guard">Qwen3Guard: ${esc(guardWord(r.guard.verdict))}${r.guard.safe?"":" · not sent"}</span>${r.sent?"<span class='pill'>sent</span>":""}</div>`; }
+function wave(n=34){ let s=""; for(let i=0;i<n;i++){ const h = 6 + Math.round(22*Math.abs(Math.sin(i*1.7)*Math.cos(i*.45))); s += `<span style="height:${h}px;animation-delay:${(i%7)*.08}s"></span>`; } return s; }
+
+/* ---------- steps ---------- */
+let stepNo = 0;
+function stepHTML(s){
+  let out = "";
+  if(s.kind==="ocr"||s.kind==="speech") out = `<div class="ocr">${esc(s.out)}</div>`;
+  if(s.kind==="decide") out = `<div class="prob"><span class="bar"><i data-w="${Math.round((s.score||0)*100)}"></i></span><span><b>${esc((s.label||"").replace(/_/g," "))}</b> ${Math.round((s.score||0)*100)}%</span></div>`;
+  if(s.kind==="extract") out = Object.keys(s.fields).length
+      ? `<div class="fields">${Object.entries(s.fields).map(([k,v])=>`<span><u>${esc(k.replace(/_/g," "))}</u>${esc(k==="amount"?"₹"+Number(v).toLocaleString("en-IN"):v)}</span>`).join("")}</div>`
+      : `<span>Found no amount and no UTR in the message.</span>`;
+  if(s.kind==="guard") return `<span class="n">✓</span><div class="t"><b>${esc(s.title)}</b><code>${esc(s.model)}</code><span class="${s.safe?"verdict-safe":""}">${esc(s.verdict.replace(/\n/g," · "))}</span></div>`;
+  return `<span class="n">${++stepNo}</span><div class="t"><b>${esc(s.title)}</b><code>${esc(s.model)}</code></div><div class="o">${out}</div>`;
+}
+function addStep(s){
+  const li = document.createElement("li");
+  li.className = "step" + (s.kind==="guard"?" guard":"");
+  li.innerHTML = stepHTML(s);
+  $("#steps").appendChild(li);
+  requestAnimationFrame(()=> li.querySelectorAll("[data-w]").forEach(b => b.style.width = b.dataset.w + "%"));
+  calls++; $("#c-calls").textContent = calls;
+  if(s.kind==="guard"){ guards++; $("#c-guard").textContent = guards; }
+}
+
+const STAMP = {pending:["pending","Ready for the owner's OK"], question:["question","Question for the owner"], rejected:["rejected","Not recorded"], duplicate:["duplicate","Already recorded, not counted twice"]};
+function afterHTML(e){
+  const [cls, label] = STAMP[e.decision] || ["rejected", e.decision];
+  const m = e.match;
+  const checks = (e.checks||[]).filter(c => !/^Matched /.test(c)).slice(0,4);
+  const qs = e.questions || [];
+  return `<div class="after"><div><h4>Python checks and business rules</h4><ul class="checks">${checks.map(c=>`<li>${esc(c)}</li>`).join("")}${qs.map(q=>`<li class="q">${esc(q)}</li>`).join("")}${!checks.length&&!qs.length?"<li>Nothing to check</li>":""}</ul></div>
+    <div><span class="stamp ${cls}">${label}</span>${m?`<div class="match">Customer: <b>${esc(m.party)}</b><span class="conf ${m.confidence<.95?"low":""}">${Math.round(m.confidence*100)}% match</span><br><span style="color:var(--ink-2);font-size:14px">${esc(m.evidence)}</span></div>`:""}</div></div>`;
+}
+
+/* ---------- one event ---------- */
+window.__marks = [];
+async function play(i){
+  const t = ++token; idx = i;
+  window.__marks.push({id: R.events[i].id, t: performance.now()});
+  const e = R.events[i];
+  document.querySelectorAll("#progress i").forEach((el,k)=> el.classList.toggle("on", k<=i));
+  $("#caption").textContent = e.caption;
+  $("#steps").innerHTML = ""; $("#after").innerHTML = ""; stepNo = 0;
+  const unit = (e.dwell*1000) / (e.steps.length + 4);
+  const ok = () => t===token;
+
+  if(e.kind==="owner"){
+    $("#ev-kind").textContent = "Owner message"; $("#ev-title").textContent = `The owner writes “${e.text}”`;
+    bubble($("#owner-chat"), esc(e.text) + `<div class="meta"><span class="pill">from the owner</span></div>`, true);
+    await sleep(unit*1.2); await waitPlay(t); if(!ok()) return;
+    const guardSteps = e.steps.filter(s=>s.kind==="guard");
+    addStep(guardSteps[0]); await sleep(unit*.8); if(!ok()) return;
+    bubble($("#owner-chat"), esc(e.owner_reply.text) + metaPills(e.owner_reply));
+    if(e.customers_told.length){
+      await sleep(unit); if(!ok()) return;
+      const flash = [];
+      for(const [k,c] of e.customers_told.entries()){
+        addStep(guardSteps[k+1]);
+        const m = /([\d,]+\.\d\d)/.exec(c.text); const amt = m ? Math.round(parseFloat(m[1].replace(/,/g,""))*100) : 0;
+        if(c.name && balances[c.name]!==undefined){ balances[c.name] -= amt; waiting[c.name] = Math.max(0,(waiting[c.name]||0)-amt); flash.push(c.name); }
+        setCustomer(c.to, c.name);
+        bubble($("#cust-chat"), esc(c.text) + metaPills(c));
+        renderKhata(flash);
+        await sleep(unit*.9); if(!ok()) return;
+      }
+      $("#after").innerHTML = `<div class="after"><div><h4>What changed</h4><ul class="checks">${e.customers_told.map(c=>`<li>${esc(c.name)} told in ${esc(c.language)}</li>`).join("")}</ul></div><div><span class="stamp done">Recorded in the khata</span><div class="match">Only payments the owner approved. Everything else is still waiting.</div></div></div>`;
+    }
+    return;
+  }
+
+  setCustomer(e.from, e.sender);
+  const kindLabel = {screenshot:"Payment screenshot", voice:"Voice note", text:"Text message"}[e.kind];
+  $("#ev-kind").textContent = `${kindLabel} · ${e.language}`;
+  $("#ev-title").textContent = `${e.sender || fmtPhone(e.from)} sends a ${e.kind==="text"?"message":e.kind==="voice"?"voice note":"screenshot"}`;
+
+  // the customer's message
+  if(e.kind==="screenshot") bubble($("#cust-chat"), `<img src="${esc(e.media)}" alt="Payment screenshot sent by the customer">`, true);
+  else if(e.kind==="voice"){
+    const el = bubble($("#cust-chat"), `<div class="voice playing"><span class="play" aria-hidden="true">▶</span><span class="wave">${wave()}</span></div>`, true);
+    if(!VIDEO){ const a = new Audio(e.media); a.play().catch(()=>{}); a.onended = () => el.querySelector(".voice").classList.remove("playing"); }
+    else setTimeout(()=> el.querySelector(".voice")?.classList.remove("playing"), 9500);
+  }
+  else bubble($("#cust-chat"), esc(e.text), true);
+  await sleep(unit*(e.kind==="voice"?2.2:1.3)); await waitPlay(t); if(!ok()) return;
+
+  // SIE reading steps
+  const read = e.steps.filter(s=>s.kind!=="guard"), guard = e.steps.filter(s=>s.kind==="guard");
+  for(const s of read){ addStep(s); await sleep(unit); await waitPlay(t); if(!ok()) return; }
+
+  // Python decision
+  $("#after").innerHTML = afterHTML(e);
+  if(e.decision==="pending" && e.match && e.payment?.amount){ waiting[e.match.party] = (waiting[e.match.party]||0) + Math.round(parseFloat(e.payment.amount)*100); renderKhata(); }
+  await sleep(unit*1.2); await waitPlay(t); if(!ok()) return;
+
+  // replies, each checked by the guard first
+  for(const [k,r] of (e.replies||[]).entries()){
+    addStep(guard[k]);
+    await sleep(unit*.55); if(!ok()) return;
+    if(r.role==="customer") bubble($("#cust-chat"), esc(r.text) + metaPills(r));
+    else bubble($("#owner-chat"), esc(r.text.replace(/^From \+\d+: /,"")) + metaPills(r));
+    await sleep(unit*.5); if(!ok()) return;
+  }
+}
+let shownCust = null;
+function setCustomer(phone, name){
+  if(shownCust === phone) return;
+  shownCust = phone;
+  $("#cust-chat").innerHTML = "";
+  $("#cust-name").textContent = name || fmtPhone(phone);
+  $("#cust-num").textContent = name ? fmtPhone(phone) : "not in the customer list";
+  $("#cust-av").textContent = name ? initials(name) : "?";
+}
+
+/* ---------- run ---------- */
+function reset(){
+  calls = 0; guards = 0; shownCust = null;
+  for(const o of R.opening){ balances[o.party] = o.balance_paise; waiting[o.party] = 0; }
+  $("#c-calls").textContent = 0; $("#c-guard").textContent = 0;
+  $("#cust-chat").innerHTML = ""; $("#owner-chat").innerHTML = ""; renderKhata();
+}
+async function runFrom(i){
+  // replaying from the middle: fast-forward state silently
+  reset();
+  for(let k=0;k<i;k++){ const e = R.events[k]; calls += e.steps.length; guards += e.steps.filter(s=>s.kind==="guard").length;
+    if(e.decision==="pending" && e.match && e.payment?.amount) waiting[e.match.party] = (waiting[e.match.party]||0) + Math.round(parseFloat(e.payment.amount)*100); }
+  $("#c-calls").textContent = calls; $("#c-guard").textContent = guards; renderKhata();
+  const t0 = token + 1;
+  for(let k=i;k<R.events.length;k++){
+    await play(k); if(token !== t0 + (k-i)) return;
+    await sleep(900); await waitPlay(token);
+    if(token !== t0 + (k-i)) return;
+  }
+  await sleep(1500);
+  if(token === t0 + R.events.length - 1 - i) $("#outro").classList.remove("hide");
+}
+async function boot(){
+  R = await (await fetch("replay.json")).json();
+  if(VIDEO) document.body.classList.add("video");
+  $("#biz").textContent = R.business;
+  $("#badge").textContent = `Replay of a real run on Superlinked SIE · ${R.recorded}`;
+  $("#c-calls-t").textContent = R.model_calls; $("#c-guard-t").textContent = R.messages_sent;
+  $("#c-block").textContent = R.messages_blocked;
+  $("#owner-num").textContent = fmtPhone(R.owner_phone);
+  $("#intro-run").textContent = `Real run on Superlinked SIE · ${R.recorded} · ${R.model_calls} model calls`;
+  $("#o-calls").textContent = R.model_calls; $("#o-msgs").textContent = R.messages_sent; $("#o-block").textContent = R.messages_blocked;
+  const MODELS = [["Screenshot to text","ocr"],["Voice note to text","speech"],["Payment or not","decide"],["Amount, UTR, names","extract"],["Safe to send?","guard"]];
+  $("#o-models").innerHTML = MODELS.map(([l,k])=>`<div><b>${l}</b><code>${esc(R.models[k])}</code></div>`).join("");
+  $("#progress").innerHTML = R.events.map(()=>"<i></i>").join("");
+  fit(); reset();
+  await document.fonts.ready;
+  await sleep(VIDEO ? 7000 : 4500);
+  $("#intro").classList.add("hide");
+  await sleep(700);
+  runFrom(0);
+}
+$("#play").onclick = () => { paused = !paused; $("#play").textContent = paused ? "Play" : "Pause"; };
+$("#next").onclick = () => { if(idx < R.events.length-1){ $("#outro").classList.add("hide"); runFrom(idx+1); } };
+$("#prev").onclick = () => { $("#outro").classList.add("hide"); runFrom(Math.max(0, idx-1)); };
+addEventListener("keydown", ev => { if(ev.key==="ArrowRight") $("#next").click(); if(ev.key==="ArrowLeft") $("#prev").click(); if(ev.key===" "){ ev.preventDefault(); $("#play").click(); } });
+boot();
+</script>
+</body>
+</html>
